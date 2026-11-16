@@ -45,6 +45,18 @@ async function authenticate(req, _res, next) {
 
     // Attach user to request with both .id and .user_id for convenience
     req.user = { ...user, id: user.user_id };
+
+    // If user is a retailer, attach retailer_id
+    if (user.role === 'retailer') {
+      const { rows: rRows } = await query(
+        'SELECT retailer_id FROM retailers WHERE user_id = $1',
+        [user.user_id]
+      );
+      if (rRows.length > 0) {
+        req.user.retailer_id = rRows[0].retailer_id;
+      }
+    }
+
     next();
   } catch (err) {
     next(err);

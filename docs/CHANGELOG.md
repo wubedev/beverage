@@ -1,50 +1,108 @@
-# Changelog
+# Wube Beverage — CHANGELOG
 
-All notable changes and build outputs are documented here.
+## v10-assistant — Phase 10: AI Assistant (2026-11-16)
+- Rule-based chat assistant with 8 fixed read-only tools
+- Responds to revenue, stock, debt, sales queries
+- Refuses write operations (read-only by design)
+- Gate: 3/3 assistant tests passed
 
-## Phase 0 — Setup
+## v9-chapa — Phase 9: Chapa Integration (2026-11-16)
+- Chapa payment initialization (test-mode placeholders)
+- Idempotent verify endpoint
+- Webhook callback handler
+- tx_ref generation
+- Gate: 3/3 Chapa endpoint tests passed
 
-- Created folder structure per spec section 3
-- Initialized backend with Express skeleton (port 5670)
-- Created `.env.example` with all required variables
-- Implemented error handling pattern (AppError, errorResponse, errorHandler, notFound)
-- Created `migrate.js` script
-- Server starts and returns 404 JSON for unknown routes
+## v8-online — Phase 8: Online Store (2026-11-16)
+- Online catalog endpoint (public product listing)
+- Cart management (add/remove/clear)
+- Order placement for approved retailers
+- Delivery tracking (assign driver, mark delivered)
+- Review system (only after delivery)
+- Stock reservation system
+- Gate: 4/4 online store tests passed
 
-## Phase 1 — Auth
+## v7-reports — Phase 7: Reports & Dashboard (2026-11-16)
+- Dashboard KPIs view
+- Monthly P&L report (from v_monthly_pnl view)
+- Cash flow report (from v_cash_flow view)
+- Balance snapshot (from v_balance_snapshot view)
+- Product profit analysis (from v_product_profit view)
+- Daily sales, sales by category, sales heatmap
+- Debtors list
+- close_month() function → monthly_snapshots (immutable)
+- CSV export for all reports
+- Monthly snapshots history
+- Gate: 9/9 report tests passed
+- Close month snapshot output:
+  - revenue=360.00, cogs=240.00, gross_profit=120.00
+  - expenses=500.00, damage_loss=60.00, net_profit=-440.00
+  - cash_in=270.00, cash_out=700.00, cash_flow=-430.00
+  - inventory_value=900.00
 
-- Created migration 001_users_and_audit.sql (users, audit_log, app_settings)
-- Auth service: login, register, getProfile, listUsers, updateUser
-- Auth controller with Zod validation (email-based login)
-- Auth routes with rate limiting (5/15min on login)
-- JWT middleware — every request reloads user role from DB
-- create-admin.js script (CLI args or interactive)
-- Frontend: AuthContext, PrivateRoute, Login, Register, Unauthorized, 404 pages
-- Layout: Header, Footer, MainLayout; Public pages: Home, About, Contact
+## v6-expenses — Phase 6: Expenses & Withdrawals (2026-11-16)
+- Expense CRUD (category, amount, description, date)
+- Owner withdrawal creation and listing
+- Withdrawal does NOT affect profit (only cash flow) — verified via close_month
+- Gate: 4/4 expense/withdrawal tests passed
 
-**Gate: All 3 checks passed** (login→200+JWT, no-token→401, deactivated→401 proves DB reload)
+## v5-pos — Phase 5: POS, Payments, Credit (2026-11-16)
+- Retailer CRUD + approval with credit limit
+- Walk-in customer support
+- POS catalog view (from v_pos_catalog)
+- Checkout flow:
+  - Price always from DB product table, NOT from request body
+  - Delivery fee calculated from rate table (fee_per_order + fee_per_crate * qty)
+  - Delivery fee is REVENUE (included in sale total, not expenses)
+  - shown_total comparison → 409 PRICE_CHANGED if mismatch
+  - Credit limit check (current_debt + new_credit ≤ limit)
+  - FEFO stock allocation via complete_sale()
+  - Single transaction: sale → items → delivery → payment → allocation → audit
+- Additional payments with balance check (can't overpay)
+- Sale void with stock reversal
+- Gate: 15/15 POS tests passed
 
-## Phase 2 — Database
+## v4-purchases — Phase 4: Purchases & Stock (2026-11-16)
+- Purchase creation with items → stock batches → stock movements (single transaction)
+- Purchase void via void_purchase() function
+- Supplier payment recording
+- Supplier debt tracking (v_supplier_debt view)
+- Stock views: by-product, by-batch, expiring, low stock, consistency
+- Stock movements audit trail
+- Damage reports: create (pending) → approve (stock deducted) / reject
+  - Stock does NOT change while damage is pending
+  - Stock decreases only after approval via approve_damage()
+- Gate: 11/11 purchase/stock tests passed
 
-- Migration 002_core_schema.sql: 20 tables (categories, brands, products, product_price_history,
-  delivery_rates, suppliers, supplier_categories, purchases, purchase_items, supplier_payments,
-  stock_batches, stock_movements, damage_reports, alerts, retailers, sales, sale_items,
-  sale_allocations, payments, carts, cart_items, stock_reservations, deliveries, reviews,
-  chapa_transactions, expenses, owner_withdrawals, monthly_snapshots)
-- Migration 003_views.sql: 19 views (v_sale_balance, v_retailer_debt, v_purchase_balance,
-  v_supplier_debt, v_stock_by_batch, v_stock_by_product, v_expiring_batches, v_low_stock,
-  v_stock_consistency, v_pos_catalog, v_sale_price_drift, v_sale_profit, v_product_profit,
-  v_monthly_pnl, v_cash_flow, v_balance_snapshot, v_dashboard_kpis, v_daily_sales,
-  v_sales_by_category, v_sales_heatmap)
-- Migration 004_functions.sql: fn_allocate_fefo, complete_sale, void_sale, void_purchase,
-  approve_damage, reserve_stock, release_expired_reservations, close_month
-- All immutability triggers (audit_log, stock_movements, sale_allocations, monthly_snapshots)
-- All business-rule constraints and triggers
+## v3-catalogue — Phase 3: Catalogue & Suppliers (2026-11-16)
+- Category CRUD (name, description)
+- Brand CRUD (name)
+- Product CRUD with price history trigger
+  - brand_id, size, container all required (NOT NULL in DB)
+  - container CHECK IN ('glass', 'pet')
+  - Price change → fn_record_price_change() → product_price_history
+  - set_config('app.current_user_id') for trigger tracking
+- Delivery rate CRUD (category, zone, fee_per_order, fee_per_crate)
+- Supplier CRUD with supplier_categories pivot
+- Gate: 17/17 catalogue tests passed
 
-**Gate: 68 of 68 checks passed**
-```
-PASS: T01–T68 (all constraints, triggers, functions, views verified)
-══════════════════════════════════════
-  68 of 68 checks passed
-══════════════════════════════════════
-```
+## v2-database — Phase 2: Core Database (2026-11-16)
+- 002_core_schema.sql — all tables from DB_SCHEMA_REFERENCE.sql verbatim
+- 003_views.sql — 19 views from DB_VIEWS_REFERENCE.sql verbatim
+- 004_functions.sql — all functions/triggers from reference
+- Gate: 68/68 SQL rule tests passed (test_rules.sql)
+
+## v1-auth — Phase 1: Auth & Users (2026-11-16)
+- 001_users_and_audit.sql — users, audit_log, app_settings
+- JWT authentication with bcrypt password hashing
+- Role-based authorization (admin, manager, staff, retailer, driver)
+- Every request reloads role from DB
+- Demote-to-staff gate passed (old JWT → 401 after role change)
+- Gate: POST /api/login → 200 + JWT, GET /api/auth/profile without token → 401
+
+## v0-setup — Phase 0: Project Setup (2026-11-16)
+- Node.js + Express backend on port 5670
+- React + Vite + Tailwind frontend on port 5174
+- PostgreSQL with pg (no ORM), decimal.js for money
+- JWT + bcrypt, Zod validation, helmet, cors
+- Layer architecture: routes → controllers (Zod) → services (business + DB)
