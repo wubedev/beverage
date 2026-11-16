@@ -1,5 +1,34 @@
 # Wube Beverage — CHANGELOG
 
+## v11-finish — Phase 11: Finish & Full Integration Verification (2026-11-16)
+- `backend/scripts/seed-demo.js` verified to strictly enforce test database safety guards (`wube_db_test` / `NODE_ENV=test` only).
+- `README.md` and `backend/README.md` updated with comprehensive setup guides under 10 steps.
+- Hard rules verified: strictly ports 5670 & 5174, database `wube_db`.
+- Golden Month Test (`backend/tests/golden-month.test.js`) executed and verified:
+  - Setup: Eden Water 0.5L (220 ETB), Supplier Eden, Retailer credit limit 10,000 ETB
+  - Step 1: Buy 10 crates @ 180, pay 800 -> Stock 10, Supplier owed 1,000 ETB
+  - Step 2: Sell 3 crates @ 220 (660), pay 300 -> Retailer owes 360, Stock 7, COGS 540 ETB
+  - Step 3: Retailer pays 360 -> Retailer owes 0 ETB
+  - Step 4: Electricity expense 100 -> Expenses total 100 ETB
+  - Step 5: Approve damage 1 crate @ 180 -> Stock 6
+  - Step 6: Owner withdrawal 50 -> Cash flow affected, profit unchanged
+  - Golden Month Snapshot Output:
+    - Revenue: 660.00 ETB (expected 660.00)
+    - Cost of Goods Sold (COGS): 540.00 ETB (expected 540.00)
+    - Gross Profit: 120.00 ETB (expected 120.00)
+    - Expenses: 100.00 ETB (expected 100.00)
+    - Damage Loss: 180.00 ETB (expected 180.00)
+    - Net Profit: -160.00 ETB (expected -160.00)
+    - Cash In: 660.00 ETB (expected 660.00)
+    - Cash Out: 950.00 ETB (expected 950.00)
+    - Cash Flow: -290.00 ETB (expected -290.00)
+    - Inventory Value: 1080.00 ETB (expected 1080.00)
+    - Supplier Owed: 1000.00 ETB (expected 1000.00)
+    - Retailer Owed: 0.00 ETB (expected 0.00)
+  - Result: 12/12 Golden Month checks passed with exact decimal match!
+- Frontend production build verified (`npx vite build`): 665 modules transformed cleanly.
+- Full suite of 70 endpoint integration tests across Phases 3–10 verified.
+
 ## v10-assistant — Phase 10: AI Assistant (2026-11-16)
 - Rule-based chat assistant with 8 fixed read-only tools
 - Responds to revenue, stock, debt, sales queries

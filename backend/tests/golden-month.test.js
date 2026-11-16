@@ -50,15 +50,16 @@ async function setup() {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    // Temporarily disable triggers for immutable tables
-    for (const t of ['stock_movements', 'sale_allocations', 'monthly_snapshots', 'audit_log']) {
-      await client.query(`ALTER TABLE ${t} DISABLE TRIGGER ALL`);
+    // Temporarily disable user triggers for immutable tables & protect admin
+    const triggerTables = ['stock_movements', 'sale_allocations', 'purchase_items', 'monthly_snapshots', 'audit_log', 'users'];
+    for (const t of triggerTables) {
+      await client.query(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
     }
     for (const t of tables) {
       await client.query(`DELETE FROM ${t}`);
     }
-    for (const t of ['stock_movements', 'sale_allocations', 'monthly_snapshots', 'audit_log']) {
-      await client.query(`ALTER TABLE ${t} ENABLE TRIGGER ALL`);
+    for (const t of triggerTables) {
+      await client.query(`ALTER TABLE ${t} ENABLE TRIGGER USER`);
     }
     // Reset sequences
     for (const t of tables) {

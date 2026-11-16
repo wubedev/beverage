@@ -1,30 +1,56 @@
-# Wube Beverage — Backend
+# Wube Beverage — Backend API
 
 Express API server for the Wube Beverage distribution system.
 
-## Setup
+## Setup Instructions (Under 10 Steps)
 
-```bash
-cp .env.example .env
-# Edit .env with your PostgreSQL credentials and JWT secret
-npm install
-node scripts/migrate.js
-node scripts/create-admin.js
-npm start
-```
+1. **Copy configuration:**
+   ```bash
+   cp .env.example .env
+   ```
+2. **Set database credentials in `.env`:**
+   ```env
+   PORT=5670
+   DATABASE_URL=postgresql://wube_user:wube123@localhost:5432/wube_db
+   DATABASE_URL_TEST=postgresql://wube_user:wube123@localhost:5432/wube_db_test
+   JWT_SECRET=your-secure-secret-key
+   FRONTEND_ORIGIN=http://localhost:5174
+   ```
+3. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+4. **Run database migrations:**
+   ```bash
+   node scripts/migrate.js
+   ```
+5. **Create the initial admin user:**
+   ```bash
+   node scripts/create-admin.js
+   ```
+6. **Start the API server (Port 5670):**
+   ```bash
+   npm start
+   ```
 
-## Scripts
+## NPM Scripts
 
 | Command | Purpose |
-|---------|---------|
-| `npm start` | Start the server |
-| `npm run dev` | Start with file watching |
-| `npm run migrate` | Run database migrations |
-| `npm run create-admin` | Create the first admin user |
-| `npm run seed` | Seed demo data (test DB only) |
-| `npm test` | Run integration tests |
-| `npm run test:db` | Run database rule tests |
+|---|---|
+| `npm start` | Start production server on port 5670 |
+| `npm run dev` | Start development server with reload |
+| `npm run migrate` | Run SQL migrations on PostgreSQL |
+| `npm run create-admin` | Interactive CLI to create admin user |
+| `node tests/golden-month.test.js` | Run the golden month accounting test |
 
-## Environment Variables
+## Architecture & Conventions
 
-See `.env.example` for all required variables.
+- Raw PostgreSQL via `pg` pool — no ORMs.
+- All monetary operations use `decimal.js` with 2-decimal precision.
+- PostgreSQL functions/triggers enforce business invariants:
+  - FEFO stock allocation (`complete_sale`)
+  - Batch stock immutability
+  - Approval-locked damage deduction (`approve_damage`)
+  - Monthly snapshot closing (`close_month`)
+- Role reload on every authenticated request.
+- Ports: Server strictly runs on **5670** (CORS target: `http://localhost:5174`).
