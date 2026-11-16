@@ -113,3 +113,18 @@ export const exportCsv = (report) => authFetch(`/reports/export/${report}`);
 export const assistantChat = (message) => authFetch('/assistant/chat', { method: 'POST', body: JSON.stringify({ message }) });
 export const assistantListTools = () => authFetch('/assistant/tools');
 export const assistantRunTool = (tool, params = {}) => authFetch('/assistant/run', { method: 'POST', body: JSON.stringify({ tool, params }) });
+
+// Online Store
+export const getOnlineCatalog = () => authFetch('/online/catalog');
+export const getCart = () => authFetch('/online/cart');
+export const addToCart = (data) => authFetch('/online/cart', { method: 'POST', body: JSON.stringify(data) });
+export const updateCartItem = (productId, data) => authFetch(`/online/cart/${productId}`, { method: 'PUT', body: JSON.stringify(data) });
+export const clearCart = () => authFetch('/online/cart', { method: 'DELETE' });
+export const placeOnlineOrder = (data) => authFetch('/online/orders', { method: 'POST', body: JSON.stringify(data) });
+export const getMyOrders = () => authFetch('/online/orders');
+export const createProductReview = (data) => authFetch('/online/reviews', { method: 'POST', body: JSON.stringify(data) });
+export const getProductReviews = (productId) => authFetch(`/online/reviews/${productId}`);
+
+// Chapa
+export const chapaInitialize = (data) => authFetch('/chapa/initialize', { method: 'POST', body: JSON.stringify(data) });
+export const chapaVerify = (txRef) => authFetch(`/chapa/verify/${txRef}`);

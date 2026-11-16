@@ -23,6 +23,24 @@ function Header() {
           <nav className="flex items-center gap-4">
             {isAuthenticated ? (
               <>
+                {user.role === 'retailer' && (
+                  <>
+                    <Link to="/store" className="text-sm font-medium text-gray-700 hover:text-blue-600">
+                      Store
+                    </Link>
+                    <Link to="/cart" className="text-sm font-medium text-gray-700 hover:text-blue-600">
+                      Cart
+                    </Link>
+                    <Link to="/orders" className="text-sm font-medium text-gray-700 hover:text-blue-600">
+                      Orders
+                    </Link>
+                  </>
+                )}
+                {['admin', 'manager', 'staff'].includes(user.role) && (
+                  <Link to="/admin" className="text-sm font-medium text-blue-600 hover:text-blue-800">
+                    Admin Portal
+                  </Link>
+                )}
                 <span className="text-sm text-gray-500">
                   {user.name} ({getRoleLabel(user.role)})
                 </span>

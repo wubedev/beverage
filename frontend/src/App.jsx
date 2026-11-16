@@ -31,6 +31,12 @@ import DeliveriesPage from './pages/admin/DeliveriesPage';
 import UsersPage from './pages/admin/UsersPage';
 import AssistantPage from './pages/admin/AssistantPage';
 
+// Customer pages
+import StorePage from './pages/customer/StorePage';
+import CartPage from './pages/customer/CartPage';
+import CheckoutPage from './pages/customer/CheckoutPage';
+import OrdersPage from './pages/customer/OrdersPage';
+
 function App() {
   return (
     <AuthProvider>
@@ -42,6 +48,40 @@ function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
+
+            {/* Customer Store Pages */}
+            <Route
+              path="/store"
+              element={
+                <PrivateRoute roles={['retailer', 'admin', 'manager']}>
+                  <StorePage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/cart"
+              element={
+                <PrivateRoute roles={['retailer', 'admin', 'manager']}>
+                  <CartPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/checkout"
+              element={
+                <PrivateRoute roles={['retailer', 'admin', 'manager']}>
+                  <CheckoutPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <PrivateRoute roles={['retailer', 'admin', 'manager']}>
+                  <OrdersPage />
+                </PrivateRoute>
+              }
+            />
           </Route>
 
           {/* Auth pages (no layout) */}

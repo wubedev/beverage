@@ -32,7 +32,7 @@ export function getDashboardPath(role) {
   switch (role) {
     case 'admin':
     case 'manager':
-      return '/admin/dashboard';
+      return '/admin';
     case 'staff':
       return '/admin/pos';
     case 'retailer':
