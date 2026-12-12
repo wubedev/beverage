@@ -12,7 +12,7 @@ function parseId(raw) {
 
 function handleZod(res, err, ctx) {
   if (err instanceof z.ZodError) {
-    return res.status(400).json({ success: false, code: 'BAD_INPUT', message: err.errors.map(e => e.message).join('; ') });
+    return res.status(400).json({ success: false, code: 'BAD_INPUT', message: (err.issues || err.errors || []).map(e => e.message).join('; ') });
   }
   sendError(res, err, ctx);
 }
@@ -24,13 +24,17 @@ const checkoutItemSchema = z.object({
 
 const checkoutSchema = z.object({
   retailer_id: z.number().int().positive(),
-  items: z.array(checkoutItemSchema).min(1, 'At least one item required'),
+  items: z.array(checkoutItemSchema).min(1, 'At least one item required').max(200, 'Too many items in one checkout'),
   delivery_type: z.enum(['pickup', 'owner_delivery']).default('pickup'),
-  delivery_zone: z.string().optional(),
-  payment_amount: z.number().min(0).optional(),
+  delivery_zone: z.string().max(100).optional().nullable(),
+  payment_amount: z.number().min(0).optional().nullable(),
   payment_method: z.enum(['cash', 'bank', 'mobile', 'chapa']).default('cash'),
-  payment_reference: z.string().optional(),
-  shown_total: z.number().optional(),
+  payment_reference: z.string().max(120).optional().nullable(),
+  shown_total: z.number().optional().nullable(),
+  notes: z.string().max(1000).optional().nullable(),
+  authorize_credit: z.boolean().optional().default(false),
+  customer_name: z.string().max(150).optional().nullable(),
+  customer_phone: z.string().max(40).optional().nullable(),
 }).strict();
 
 const voidSchema = z.object({
@@ -40,7 +44,7 @@ const voidSchema = z.object({
 async function checkout(req, res) {
   try {
     const body = checkoutSchema.parse(req.body);
-    const data = await saleService.checkout(body, req.user.user_id);
+    const data = await saleService.checkout(body, req.user);
     res.status(201).json({ success: true, data });
   } catch (err) { handleZod(res, err, 'checkout'); }
 }
@@ -92,4 +96,81 @@ async function getSaleBalance(req, res) {
   } catch (err) { sendError(res, err, 'getSaleBalance'); }
 }
 
-module.exports = { checkout, listSales, getSale, voidSale, getPosCatalog, getSaleBalance };
+module.exports = { quickSale, listQuickSales, checkout, listSales, getSale, voidSale, getPosCatalog, getSaleBalance, recordSalePayment, recordQuickSalePayment };
+
+async function listQuickSales(_req, res) {
+  try {
+    const data = await saleService.listQuickSales();
+    res.json({ success: true, data });
+  } catch (err) { sendError(res, err, 'listQuickSales'); }
+}
+
+// ── Schemas and handler for quickSale ────────────────────────────────
+
+const quickSaleSchema = z.object({
+  category:           z.string().min(1, 'Category is required'),
+  brand:              z.string().nullish(),
+  product:            z.string().min(1, 'Product is required'),
+  size:               z.string().nullish(),
+  quantity_crate:     z.number().int().positive('Quantity must be positive'),
+  price:              z.number().positive('Price must be positive').optional(),
+  customer_name:      z.string().min(1, 'Customer name is required'),
+  customer_phone:     z.string().min(1, 'Customer phone is required'),
+  retailer_id:        z.number().int().positive().nullish(),
+  delivery_cost:      z.number().min(0).default(0),
+  shop_paid_delivery: z.boolean().default(false),
+  amount_paid:        z.number().min(0).default(0),
+  payment_method:     z.enum(['cash','bank','mobile','other']).default('cash'),
+  payment_reference:  z.string().optional(),
+  authorize_credit:   z.boolean().optional().default(false),
+})
+.refine(
+  (d) => d.shop_paid_delivery === true || d.delivery_cost === 0,
+  { message: 'delivery_cost must be 0 when shop_paid_delivery is false', path: ['delivery_cost'] }
+)
+.refine(
+  (data) => {
+    const needsSize = data.category === "Water" || data.category === "Juice";
+    return needsSize ? !!data.size : !data.size;
+  },
+  { message: "Size is required for Water and Juice, and not allowed for Soft Drinks", path: ["size"] }
+);
+
+async function quickSale(req, res) {
+  try {
+    const body = quickSaleSchema.parse(req.body);
+    const data = await saleService.quickSale(body, req.user);
+    res.status(201).json({ success: true, data });
+  } catch (err) { handleZod(res, err, 'quickSale'); }
+}
+
+const salePaymentSchema = z.object({
+  amount:         z.number().positive('Amount must be greater than 0'),
+  method:         z.enum(['cash','bank','mobile','other']).optional(),
+  payment_method: z.enum(['cash','bank','mobile','other']).optional(),
+  reference:      z.string().max(120).optional().nullable(),
+}).strict().transform((d) => ({
+  amount: d.amount,
+  method: d.payment_method || d.method || 'cash',
+  reference: d.reference ?? undefined,
+}));
+
+async function recordSalePayment(req, res) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, code: 'BAD_INPUT', message: 'Invalid ID' });
+    const body = salePaymentSchema.parse(req.body);
+    const data = await saleService.recordSalePayment(id, body, req.user.user_id);
+    res.status(201).json({ success: true, data });
+  } catch (err) { handleZod(res, err, 'recordSalePayment'); }
+}
+
+async function recordQuickSalePayment(req, res) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, code: 'BAD_INPUT', message: 'Invalid ID' });
+    const body = salePaymentSchema.parse(req.body);
+    const data = await saleService.recordQuickSalePayment(id, body, req.user.user_id);
+    res.status(201).json({ success: true, data });
+  } catch (err) { handleZod(res, err, 'recordQuickSalePayment'); }
+}

@@ -1,71 +1,58 @@
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { getDashboardPath } from '../utils/roleUtils';
+import { useEffect } from 'react';
+import Hero from '../components/home/Hero';
+import CategoryBento from '../components/home/CategoryBento';
+import FeaturedCarousel from '../components/home/FeaturedCarousel';
+import WhyChooseUs from '../components/home/WhyChooseUs';
+import StatsStrip from '../components/home/StatsStrip';
+import CtaBanner from '../components/home/CtaBanner';
+import useCatalogue from '../hooks/useCatalogue';
+import { scheduleIdleStorefrontPrefetch } from '../utils/navigationPrefetch';
 
-function HomePage() {
-  const { isAuthenticated, user } = useAuth();
+/**
+ * Homepage for BeveraFlow — Smarter Beverage Distribution.
+ * Uses the shared SWR catalogue cache and schedules idle route prefetching.
+ */
+export default function HomePage() {
+  const { products, categories, loading, error, retry } = useCatalogue();
+
+  useEffect(() => {
+    if (loading) return undefined;
+    return scheduleIdleStorefrontPrefetch();
+  }, [loading]);
 
   return (
-    <div className="bg-gradient-to-br from-blue-600 to-blue-800 min-h-[calc(100vh-8rem)]">
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center text-white">
-        <h1 className="text-5xl font-bold mb-4">Wube Beverage</h1>
-        <p className="text-xl text-blue-200 mb-8">
-          Ethiopia&apos;s trusted beverage distribution management system
-        </p>
-        <p className="text-blue-300 mb-12 max-w-2xl mx-auto">
-          Managing water, juice, and soft drink distribution by the crate.
-          Track purchases, sales, stock, deliveries, and finances — all in one place.
-        </p>
+    <div className="min-h-screen text-slate-900 dark:text-slate-100 selection:bg-red-600 selection:text-white">
+      {/* S1. Immersive Dual-Theme Hero Showcase */}
+      <Hero />
 
-        <div className="flex flex-wrap justify-center gap-4">
-          {isAuthenticated ? (
-            <Link
-              to={getDashboardPath(user.role)}
-              className="px-8 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition"
-            >
-              Go to Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="px-8 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="px-8 py-3 bg-transparent border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition"
-              >
-                Register as Retailer
-              </Link>
-            </>
-          )}
-        </div>
+      {/* S2. Live Category Quick Links Bento Grid */}
+      <CategoryBento
+        categories={categories}
+        products={products}
+        loading={loading}
+        error={error}
+        onRetry={retry}
+      />
 
-        <div className="grid md:grid-cols-3 gap-6 mt-16 text-left">
-          <div className="bg-white/10 backdrop-blur rounded-lg p-6">
-            <h3 className="font-semibold text-lg mb-2">📦 Stock Management</h3>
-            <p className="text-blue-200 text-sm">
-              FEFO tracking with expiry dates. Never sell expired products.
-            </p>
-          </div>
-          <div className="bg-white/10 backdrop-blur rounded-lg p-6">
-            <h3 className="font-semibold text-lg mb-2">💰 Financial Tracking</h3>
-            <p className="text-blue-200 text-sm">
-              Credit, debt, expenses, and real-time profit reports in ETB.
-            </p>
-          </div>
-          <div className="bg-white/10 backdrop-blur rounded-lg p-6">
-            <h3 className="font-semibold text-lg mb-2">🛒 Online Orders</h3>
-            <p className="text-blue-200 text-sm">
-              Approved retailers can browse, order, and pay online.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* S3. Live Featured Products Carousel */}
+      <FeaturedCarousel
+        products={products}
+        loading={loading}
+        error={error}
+        onRetry={retry}
+      />
+
+      {/* S4. Why Choose Us Scroll Reveals */}
+      <WhyChooseUs />
+
+      {/* S5. Service Highlights Strip */}
+      <StatsStrip
+        categoryCount={categories.length}
+        productCount={products.length}
+      />
+
+      {/* S6. Call To Action Banner */}
+      <CtaBanner />
     </div>
   );
 }
-
-export default HomePage;

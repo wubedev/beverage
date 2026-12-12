@@ -1,0 +1,43 @@
+@startuml act_03_damage_approval
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Activity Diagram 3 - Damaged Stock Reporting & Approval Workflow
+
+start
+:Open Damage Management (/admin/damages) or Stock (/admin/stock);
+:Click "+ Report Damaged Stock";
+:Select Category -> Brand -> Product -> Size (if Water/Juice);
+:Select Physical Stock Batch (qty_on_hand > 0 or loose_units > 0);
+:Select Damage Unit (Crate / Dozen / Bottle) & Quantity;
+if (Quantity Valid Within Batch Available Stock?) then (No)
+  :Display Validation Error;
+  stop
+else (Yes)
+endif
+:Enter Reason, Optional Evidence Ref, & Notes -> Submit POST /api/stock/damages;
+:Insert damage_reports Record (status = 'pending') & Audit CREATE_DAMAGE_REPORT;
+
+if (Reviewer Role == Staff?) then (Yes)
+  :Display Pending Status (Staff Cannot Approve or View Write-Off Loss);
+  stop
+else (Admin / Manager)
+  :Review Pending Damage Report & Traceability Details;
+  if (Approval Decision?) then (Reject)
+    :Enter Mandatory Rejection Reason;
+    :Update status = 'rejected' & Audit REJECT_DAMAGE;
+  else (Approve)
+    :Execute approve_damage() in DB Transaction;
+    if (Unit == Bottle?) then (Yes)
+      :Deduct loose_units & Convert Whole Packages via pieces_per_unit;
+    else (Crate / Dozen)
+      :Deduct Full Packages from stock_batches.quantity_on_hand;
+    endif
+    :Compute package_equivalent & damage_value -> Insert stock_movements ('damage');
+    :Update damage_reports status = 'approved' & Audit APPROVE_DAMAGE;
+  endif
+endif
+stop
+@enduml

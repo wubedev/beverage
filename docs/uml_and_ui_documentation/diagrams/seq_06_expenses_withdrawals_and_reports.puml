@@ -1,0 +1,61 @@
+@startuml seq_06_expenses_withdrawals_and_reports
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 6 - Expenses, Owner Withdrawals, Profitability Reports & Month Close
+
+actor "Admin / Manager" as Actor
+actor "Administrator" as Admin
+participant "Expenses / Withdrawals /\nReportsPage" as FE
+participant "Route &\nAuth Middleware" as MW
+participant "expense / withdrawal /\nreportController" as Ctrl
+participant "expense / withdrawal /\nreportService" as Svc
+database "PostgreSQL" as DB
+
+group Operating Expense & Credit Settlement
+  Actor -> FE : Submit "+ Record Expense" (description, amount, category, method)
+  FE -> MW : POST /api/expenses (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin', 'manager')
+  MW -> Ctrl : createExpense() -> Svc.createExpense()
+  Svc -> DB : TX: INSERT INTO expenses (paid or unpaid credit) & audit_log ('CREATE_EXPENSE')
+  Ctrl --> FE : 201 Created
+  opt Void Reversal (Admin Only)
+    Admin -> FE : Click "Void Reversal" & enter reason
+    FE -> MW : POST /api/expenses/:id/void
+    MW -> MW : authenticate() & authorize('admin')
+    MW -> Ctrl : voidExpense() -> Svc.voidExpense()
+    Svc -> DB : TX: Lock expense FOR UPDATE -> SET status='voided' -> audit_log ('VOID_EXPENSE')
+  end
+end
+
+group Owner Cash Withdrawal (Admin Only)
+  Admin -> FE : Submit "+ New Withdrawal" (amount, reason)
+  FE -> MW : POST /api/withdrawals (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin')
+  MW -> Ctrl : createWithdrawal() -> Svc.createWithdrawal()
+  Svc -> DB : INSERT INTO owner_withdrawals & audit_log ('OWNER_WITHDRAWAL')
+  Ctrl --> FE : 201 Created
+end
+
+group Profitability & Cash Flow Analytics
+  Actor -> FE : Select period & open ReportsPage (Overview / P&L & Cash Flow)
+  FE -> MW : GET /api/reports/overview & /api/reports/financial-statement
+  MW -> MW : authenticate() & authorize('admin', 'manager')
+  MW -> Ctrl : reportController -> Svc.getFinancialStatement()
+  Svc -> DB : Aggregate sales, sale_allocations (FEFO COGS), quick_sales, payments, expenses, damage_reports, supplier_payments, owner_withdrawals
+  DB --> Svc : Financial rows (cash_flow included only if role == 'admin')
+  Ctrl --> FE : 200 OK { P&L & Cash Flow }
+end
+
+opt Accounting Month Close (Admin Only)
+  Admin -> FE : Click "Close Month" -> confirm YYYY-MM-01
+  FE -> MW : POST /api/reports/close-month (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin')
+  MW -> Ctrl : closeMonth() -> Svc.closeMonth()
+  Svc -> DB : TX: SELECT close_month(month, userId) -> INSERT immutable monthly_snapshots -> audit_log ('CLOSE_MONTH')
+  Ctrl --> FE : 200 OK { snapshot }
+end
+
+@enduml

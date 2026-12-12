@@ -1,0 +1,65 @@
+@startuml seq_01_authentication
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 1 - User Authentication, Registration & Forced Password Rotation
+
+actor "User / Visitor" as U
+participant "Frontend\n(Login / Register / ChangePassword)" as FE
+participant "Auth Route &\nRate Limiter (/api/auth)" as Route
+participant "Auth Middleware\n(authenticate)" as MW
+participant "authController\n& authService" as Ctrl
+database "PostgreSQL\n(users, retailers, audit_log)" as DB
+
+group Public Retailer Registration
+  U -> FE : Fill Name, Username, Email, Phone, Password -> Create Account
+  FE -> Route : POST /api/auth/register
+  Route -> Route : registerLimiter (10 req / 1 hr)
+  Route -> Ctrl : register() -> Zod validate & force role='retailer'
+  Ctrl -> DB : TX: Check duplicate email -> bcrypt hash -> INSERT users & retailers (is_approved=false) -> audit_log ('REGISTER')
+  alt Duplicate email or invalid Ethiopian phone
+    Ctrl --> FE : 409 EMAIL_CONFLICT / 400 BAD_INPUT
+  else Registered
+    Ctrl --> FE : 201 Created (pending admin approval)
+  end
+end
+
+group User Login & JWT Issuance
+  U -> FE : Enter Email/Username & Password -> Sign In
+  FE -> Route : POST /api/auth/login
+  Route -> Route : loginLimiter (5 failed attempts / 15 min)
+  Route -> Ctrl : login(email, password)
+  Ctrl -> DB : SELECT user by LOWER(email) OR LOWER(username)
+  DB --> Ctrl : User record (password hash, role, is_active, token_version, must_change_password)
+  alt Invalid credentials or inactive account
+    Ctrl --> FE : 401 Unauthorized
+  else Valid active user
+    Ctrl -> Ctrl : bcrypt.compare() & jwt.sign({userId, role, tv: token_version})
+    Ctrl -> DB : INSERT INTO audit_log (action='LOGIN')
+    Ctrl --> FE : 200 OK { token, user }
+  end
+end
+
+group Subsequent Protected Request & Forced Password Rotation
+  FE -> Route : GET /api/auth/me or Protected ERP Endpoint (Bearer JWT)
+  Route -> MW : authenticate(req)
+  MW -> DB : Verify JWT, reload user, check is_active & decoded.tv == user.token_version
+  alt Missing/expired/revoked token
+    MW --> FE : 401 UNAUTHENTICATED
+  else user.must_change_password == true & non-auth path
+    MW --> FE : 403 PASSWORD_CHANGE_REQUIRED
+    FE --> U : Redirect to /change-password
+    U -> FE : Submit current + new password (>= 8 chars)
+    FE -> Route : POST /api/auth/change-password
+    Route -> MW : authenticate() & changePasswordLimiter (10 req / 15 min)
+    MW -> Ctrl : changePassword()
+    Ctrl -> DB : Verify current password, update hash, must_change_password=false, token_version=token_version+1, audit_log ('PASSWORD_CHANGED')
+    Ctrl --> FE : 200 OK { fresh token, user }
+  else Authenticated workspace access
+    MW -> Ctrl : Proceed to role-authorized handler
+  end
+end
+
+@enduml

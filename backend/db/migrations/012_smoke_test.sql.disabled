@@ -1,0 +1,50 @@
+-- Smoke tests — all wrapped in ROLLBACK so nothing is committed
+
+-- TEST 1: record_purchase — valid, should return a purchase_id
+BEGIN;
+SELECT record_purchase(
+  1,
+  '[{"product_id":1,"quantity":5,"unit_cost":180.00,"expiry_date":"2027-06-01"}]'::JSONB,
+  500.00,
+  'cash',
+  NULL,
+  1
+) AS new_purchase_id;
+ROLLBACK;
+
+-- TEST 2: record_purchase — overpayment refused
+BEGIN;
+SELECT record_purchase(
+  1,
+  '[{"product_id":1,"quantity":1,"unit_cost":100.00,"expiry_date":"2027-01-01"}]'::JSONB,
+  999.00,
+  'cash',
+  NULL,
+  1
+) AS should_fail;
+ROLLBACK;
+
+-- TEST 3: pay_supplier — overpayment refused (expected to error)
+BEGIN;
+SELECT pay_supplier(1, 9999999.00, 'cash', NULL, 1) AS should_fail;
+ROLLBACK;
+
+-- TEST 4: receive_payment — overpayment refused
+BEGIN;
+SELECT receive_payment(1, 9999999.00, 'cash', NULL, 1) AS should_fail;
+ROLLBACK;
+
+-- TEST 5: create_sale_with_payment — walk-in partial payment refused
+-- (need stock first — just test the error path)
+BEGIN;
+SELECT create_sale_with_payment(
+  NULL,                -- walk-in
+  '[{"product_id":1,"quantity":1}]'::JSONB,
+  'pickup',
+  NULL,
+  0,                   -- paid 0 but walk-in must pay full
+  'cash',
+  NULL,
+  1
+) AS should_fail;
+ROLLBACK;

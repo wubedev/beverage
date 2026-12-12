@@ -1,0 +1,53 @@
+@startuml act_02_pos_sale_and_credit
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Activity Diagram 2 - POS Sale, Credit Validation & FEFO Allocation
+
+start
+:Open Point of Sale (/admin/pos);
+:Filter Catalog by Category / Brand / Search & Add Items to Cart;
+:Select Customer (Walk-in or Registered Retailer);
+:Select Fulfillment (Pickup vs Owner Delivery + Qebele Zone);
+if (Delivery Type == Owner Delivery & Rates Configured?) then (No)
+  :Return 422 DELIVERY_RATE_NOT_CONFIGURED;
+  stop
+else (Yes)
+endif
+:Select Payment Preset or Enter Amount Paid & Method (Cash / Bank / Mobile);
+:Click "Complete Sale & Deduct Stock" (POST /api/sales/checkout);
+:Lock Products & Check Non-Expired Available Stock (Physical - Reserved);
+if (Product Active & Sufficient Available Stock?) then (No)
+  :Rollback & Show Insufficient Stock Error (422);
+  stop
+else (Yes)
+endif
+if (DB Total == Shown Total?) then (No)
+  :Rollback & Return 409 PRICE_CHANGED;
+  stop
+endif
+if (Balance = Total - Paid > 0?) then (Yes)
+  if (Walk-in or Unapproved/Inactive Retailer?) then (Yes)
+    if (Actor == Admin & Authorize Credit Override Checked?) then (Yes)
+      :Resolve/Create Credit Retailer & Audit AUTHORIZE_SALE_CREDIT;
+    else (No)
+      :Rollback & Reject Credit Sale (Full Cash Required);
+      stop
+    endif
+  else (Approved Active Credit Retailer)
+    if (Current Debt + Balance <= Credit Limit?) then (No)
+      :Rollback & Reject (Credit Limit Exceeded);
+      stop
+    else (Yes)
+    endif
+  endif
+else (Paid in Full)
+endif
+:Insert sales, sale_items, & payments/sale_payments;
+:Execute complete_sale() -> fn_allocate_fefo() (Earliest Expiry First);
+:Deduct stock_batches, Insert sale_allocations & stock_movements ('sale');
+:Audit COMPLETE_SALE, Commit & Display Receipt Modal;
+stop
+@enduml

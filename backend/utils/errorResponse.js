@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const AppError = require('./AppError');
 const { mapPgError } = require('../conf/pgErrors');
@@ -19,6 +19,14 @@ function sendError(res, err, context = '') {
 
   // PostgreSQL error — map SQLSTATE
   if (err.code && err.severity) {
+    console.error(`[${context}] PostgreSQL error:`, {
+      code: err.code,
+      message: err.message,
+      detail: err.detail,
+      hint: err.hint,
+      position: err.position,
+      where: err.where
+    });
     const mapped = mapPgError(err);
     return res.status(mapped.status).json({
       success: false,
@@ -28,11 +36,11 @@ function sendError(res, err, context = '') {
   }
 
   // Unknown error — 500
-  console.error(`[${context}] Unexpected error:`, err);
+  console.error(`[${context}] Unexpected error:`, err.message);
   return res.status(500).json({
     success: false,
     code: 'INTERNAL_ERROR',
-    message: 'An unexpected error occurred',
+    message: 'An unexpected database error occurred',
   });
 }
 

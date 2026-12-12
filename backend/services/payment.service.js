@@ -1,18 +1,25 @@
 'use strict';
 
 const { query } = require('../conf/db.config');
-const AppError = require('../utils/AppError');
-const { money, formatMoney } = require('../utils/money');
+const saleService = require('./sale.service');
+const { getOrderSchemaFlags } = require('../utils/deliverySchema');
 
 async function listPayments({ sale_id, retailer_id } = {}) {
+  const flags = await getOrderSchemaFlags(query);
+  const cuCols = [];
+  if (flags.hasPaymentUserId) cuCols.push('pay.user_id');
+  if (flags.hasSalesCustomerUserId) cuCols.push('s.customer_user_id');
+  cuCols.push('s.sold_by');
   let sql = `SELECT pay.payment_id, pay.sale_id, pay.retailer_id,
-                    r.business_name AS retailer_name,
-                    pay.amount, pay.method, pay.reference,
+                    COALESCE(r.business_name, cu.full_name, s.customer_name, 'Online Customer') AS retailer_name,
+                    pay.amount, pay.method, pay.reference, pay.status,
                     pay.received_by, u.full_name AS received_by_name, pay.created_at
              FROM payments pay
-             JOIN retailers r ON r.retailer_id = pay.retailer_id
+             LEFT JOIN retailers r ON r.retailer_id = pay.retailer_id
+             LEFT JOIN sales s ON s.sale_id = pay.sale_id
+             LEFT JOIN users cu ON cu.user_id = COALESCE(${cuCols.join(', ')})
              LEFT JOIN users u ON u.user_id = pay.received_by
-             WHERE 1=1`;
+             WHERE pay.status = 'active'`;
   const params = [];
   let idx = 1;
 
@@ -25,35 +32,11 @@ async function listPayments({ sale_id, retailer_id } = {}) {
 }
 
 async function createPayment({ sale_id, amount, method, reference }, userId) {
-  // Check balance first
-  const { rows: balanceRows } = await query(
-    'SELECT sale_id, retailer_id, balance FROM v_sale_balance WHERE sale_id = $1',
+  await saleService.recordSalePayment(sale_id, { amount, method, reference }, userId);
+  const { rows } = await query(
+    `SELECT * FROM payments WHERE sale_id = $1 ORDER BY payment_id DESC LIMIT 1`,
     [sale_id]
   );
-  if (balanceRows.length === 0) throw new AppError(404, 'NOT_FOUND', 'Sale not found');
-
-  const balance = money(balanceRows[0].balance);
-  const payAmount = money(amount);
-
-  if (payAmount.gt(balance)) {
-    throw new AppError(422, 'BUSINESS_RULE',
-      `Payment ${formatMoney(payAmount)} exceeds balance ${formatMoney(balance)}`
-    );
-  }
-
-  const { rows } = await query(
-    `INSERT INTO payments (sale_id, retailer_id, amount, method, reference, received_by)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING *`,
-    [sale_id, balanceRows[0].retailer_id, formatMoney(payAmount), method, reference || null, userId]
-  );
-
-  await query(
-    `INSERT INTO audit_log (user_id, action, entity, entity_id, details)
-     VALUES ($1, 'PAYMENT', 'payments', $2, $3)`,
-    [userId, rows[0].payment_id, JSON.stringify({ sale_id, amount: formatMoney(payAmount), method })]
-  );
-
   return rows[0];
 }
 

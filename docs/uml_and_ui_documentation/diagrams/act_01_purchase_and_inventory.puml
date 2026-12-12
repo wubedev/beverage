@@ -1,0 +1,55 @@
+@startuml act_01_purchase_and_inventory
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Activity Diagram 1 - Purchasing Products & Inventory Intake
+
+start
+:Open Purchases Page (/admin/purchases);
+:Select Category (Soft Drinks [Crate] / Water [Dozen] / Juice [Dozen]);
+:Search & Select Active Supplier by Phone;
+if (Supplier Active & Not Eden?) then (No)
+  :Reject Inactive Supplier (400 INACTIVE_SUPPLIER);
+  stop
+else (Yes)
+endif
+:Select Brand & Product / Size;
+if (Sized Water/Juice Variant Not Yet in Catalogue?) then (Yes)
+  if (Actor Role == Admin / Manager?) then (Yes)
+    :Optional Inline Product Creation or Auto-Resolve Variant;
+  else (Staff)
+    :Wait for Active Product Variant;
+  endif
+endif
+:Enter Quantity (> 0), Cost per Unit (> 0), & Expiry Date;
+if (Actor Role == Staff?) then (Yes)
+  :Force Payment Amount = 0 (Intake Only);
+  if (Staff Attempts amount_paid > 0 via API?) then (Yes)
+    :Return 403 Forbidden;
+    stop
+  endif
+else (Admin / Manager)
+  :Select Payment Preset (Full Cash / Half / Credit / Custom);
+  if (Amount Paid > Grand Total?) then (Yes)
+    :Display Payment Validation Error;
+    stop
+  endif
+endif
+:Open Confirm Purchase Modal -> Submit POST /api/purchases;
+if (DB Unit & Active Product Triggers Pass?) then (No)
+  :Rollback Transaction & Return Error;
+  stop
+else (Yes)
+  :Insert purchases & purchase_items;
+  :Create stock_batches (qty_on_hand = qty_received);
+  :Insert stock_movements ('purchase');
+  if (Amount Paid > 0?) then (Yes)
+    :Insert purchase_payments & supplier_payments;
+  endif
+  :Log CREATE_PURCHASE in audit_log & Commit;
+  :Display Purchase Saved Banner & Updated Stock Batches;
+endif
+stop
+@enduml

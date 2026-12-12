@@ -2,9 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wube Beverage</title>
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="description" content="BeveraFlow — Smarter Beverage Distribution. Wholesale beverage distribution in Crates and Dozens." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;500;600;700;800&display=swap"
+    />
+    <title>BeveraFlow — Smarter Beverage Distribution</title>
+    <script>
+      (function () {
+        try {
+          var rawUser = localStorage.getItem('wube_user');
+          var userId = null;
+          if (rawUser) {
+            var parsed = JSON.parse(rawUser);
+            if (parsed && parsed.user_id) userId = String(parsed.user_id);
+          }
+          var themeKey = userId ? 'beveraflow_theme_user_' + userId : 'beveraflow_theme_guest';
+          var langKey = userId ? 'beveraflow_lang_user_' + userId : 'beveraflow_lang_guest';
+          var theme = localStorage.getItem(themeKey) || 'light';
+          var lang = localStorage.getItem(langKey) || 'en';
+          var root = document.documentElement;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+            root.dataset.theme = 'dark';
+            root.style.colorScheme = 'dark';
+          } else {
+            root.classList.remove('dark');
+            root.dataset.theme = 'light';
+            root.style.colorScheme = 'light';
+          }
+          root.lang = lang === 'am' ? 'am' : 'en';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

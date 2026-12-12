@@ -1,0 +1,164 @@
+@startuml use_case_diagram
+!pragma layout smetana
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam actorStyle awesome
+skinparam defaultFontName Inter
+skinparam defaultFontSize 12
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  ArrowColor #334155
+}
+
+title Wube Beverage Distribution Management System - UML Use Case Diagram
+
+actor "Public Visitor" as Visitor
+actor "Retailer" as Retailer
+actor "Staff (Cashier)" as Staff
+actor "Manager" as Manager
+actor "Administrator" as Admin
+actor "Driver" as Driver
+
+actor "Chapa Payment Gateway" as Chapa <<External System>>
+actor "Google Gemini API" as Gemini <<External System>>
+
+' Verified strict role superset hierarchy across implemented routes & UI:
+' Manager inherits all Staff permissions; Administrator inherits all Manager permissions.
+Staff <|-- Manager
+Manager <|-- Admin
+
+rectangle "Wube Beverage Distribution Operations & Profitability Platform" {
+
+  package "Public Storefront & Authentication" {
+    usecase "Browse Storefront & Products" as UC_Browse
+    usecase "Register Retailer Account" as UC_Register
+    usecase "Authenticate (Login)" as UC_Login
+    usecase "Change Password" as UC_ChangePw
+  }
+
+  package "Retailer Portal (B2B Ordering)" {
+    usecase "Manage Shopping Cart" as UC_Cart
+    usecase "Place Online Order" as UC_OnlineOrder
+    usecase "Reserve Stock (30-min Hold)" as UC_Reserve
+    usecase "Pay Online via Chapa" as UC_ChapaPay
+    usecase "Track Orders & Confirm Receipt" as UC_TrackOrder
+    usecase "Request Order Correction / Cancellation" as UC_OrderReq
+    usecase "Resubmit Admin-Requested Correction" as UC_Resubmit
+    usecase "Submit Post-Delivery Review" as UC_Review
+  }
+
+  package "Procurement & Inventory Management" {
+    usecase "Record Supplier Purchase Intake" as UC_Purchase
+    usecase "Record Supplier Debt Payment" as UC_SupPay
+    usecase "Void Unpaid/Unused Purchase" as UC_VoidPur
+    usecase "Inspect Stock, Batches, Expiry & Alerts" as UC_Stock
+    usecase "Report Damaged Stock" as UC_DmgReport
+    usecase "Approve / Reject Damage Write-Off" as UC_DmgApprove
+  }
+
+  package "POS, Sales & Credit Control" {
+    usecase "Complete POS Checkout" as UC_POS
+    usecase "Record Quick Sale" as UC_QuickSale
+    usecase "Allocate FEFO Stock" as UC_FEFO
+    usecase "Authorize POS/Quick Credit Override" as UC_CreditOverride
+    usecase "Record Customer Debt Payment" as UC_CustPay
+    usecase "Void Sale & Restore Stock" as UC_VoidSale
+  }
+
+  package "Catalogue, Partners & Delivery Logistics" {
+    usecase "Manage Products & Active Status" as UC_Products
+    usecase "Create Categories/Brands & Edit Prices" as UC_AdminCatPrice
+    usecase "Manage Suppliers & Retailers" as UC_Partners
+    usecase "Approve Retailer Credit & Account Status" as UC_RetCredit
+    usecase "Manage Qebele Delivery Rates" as UC_Rates
+    usecase "Provision & Assign Company Driver" as UC_AssignDriver
+    usecase "Update Delivery / Pickup Status" as UC_DelStatus
+    usecase "Review Customer Requests & Corrections" as UC_ReviewReq
+    usecase "Manage Online Order Refunds" as UC_Refunds
+  }
+
+  package "Finance, Profitability & Administration" {
+    usecase "Record & Pay Operating Expenses" as UC_Expenses
+    usecase "Void Expense Reversal" as UC_VoidExp
+    usecase "Record Owner Cash Withdrawals" as UC_Withdrawals
+    usecase "View Profitability & P&L Reports" as UC_Reports
+    usecase "Export Financial CSV Reports" as UC_ExportCsv
+    usecase "View Cash Flow & Close Month" as UC_CloseMonth
+    usecase "Manage Users & Role Access" as UC_Users
+    usecase "Query Read-Only AI Business Assistant" as UC_AI
+  }
+}
+
+' Public Visitor
+Visitor --> UC_Browse
+Visitor --> UC_Register
+Visitor --> UC_Login
+
+' Retailer
+Retailer --> UC_Browse
+Retailer --> UC_Login
+Retailer --> UC_ChangePw
+Retailer --> UC_Cart
+Retailer --> UC_OnlineOrder
+Retailer --> UC_TrackOrder
+Retailer --> UC_OrderReq
+Retailer --> UC_Resubmit
+Retailer --> UC_Review
+
+' Driver
+Driver --> UC_Login
+Driver --> UC_ChangePw
+Driver --> UC_DelStatus
+
+' Staff (Base Internal Operator)
+Staff --> UC_Login
+Staff --> UC_ChangePw
+Staff --> UC_POS
+Staff --> UC_QuickSale
+Staff --> UC_CustPay
+Staff --> UC_Purchase
+Staff --> UC_Stock
+Staff --> UC_DmgReport
+Staff --> UC_DelStatus
+Staff --> UC_AI
+
+' Manager (Extends Staff)
+Manager --> UC_SupPay
+Manager --> UC_VoidPur
+Manager --> UC_VoidSale
+Manager --> UC_DmgApprove
+Manager --> UC_Products
+Manager --> UC_Partners
+Manager --> UC_ReviewReq
+Manager --> UC_Expenses
+Manager --> UC_Reports
+Manager --> UC_ExportCsv
+
+' Administrator (Extends Manager)
+Admin --> UC_CreditOverride
+Admin --> UC_AdminCatPrice
+Admin --> UC_RetCredit
+Admin --> UC_Rates
+Admin --> UC_AssignDriver
+Admin --> UC_Refunds
+Admin --> UC_VoidExp
+Admin --> UC_Withdrawals
+Admin --> UC_CloseMonth
+Admin --> UC_Users
+
+' Valid UML Include / Extend Relationships
+UC_OnlineOrder ..> UC_Reserve : <<include>>
+UC_OnlineOrder ..> UC_ChapaPay : <<include>>
+UC_POS ..> UC_FEFO : <<include>>
+UC_QuickSale ..> UC_FEFO : <<include>>
+UC_CreditOverride ..> UC_POS : <<extend>>
+UC_Resubmit ..> UC_TrackOrder : <<extend>>
+
+' External System Associations
+UC_ChapaPay --> Chapa
+UC_AI --> Gemini
+
+@enduml

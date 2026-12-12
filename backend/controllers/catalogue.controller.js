@@ -7,30 +7,44 @@ const { sendError } = require('../utils/errorResponse');
 // ── Schemas ──────────────────────────────────────────────────────────
 
 const categoryCreateSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
+  name: z.string().trim().min(1, 'Name is required'),
+  description: z.string().trim().nullable().optional(),
+  category_unit: z.enum(['Crate', 'Dozen']).default('Crate'),
+  requires_size: z.boolean().default(false),
+  allowed_sizes: z.array(z.string().trim().min(1)).default([]),
+  default_container: z.enum(['pet', 'glass']).default('pet'),
+  is_active: z.boolean().default(true),
 }).strict();
 
 const categoryUpdateSchema = z.object({
-  name: z.string().min(1).optional(),
-  description: z.string().optional(),
+  name: z.string().trim().min(1).optional(),
+  description: z.string().trim().nullable().optional(),
+  category_unit: z.enum(['Crate', 'Dozen']).optional(),
+  requires_size: z.boolean().optional(),
+  allowed_sizes: z.array(z.string().trim().min(1)).optional(),
+  default_container: z.enum(['pet', 'glass']).optional(),
+  is_active: z.boolean().optional(),
 }).strict();
 
 const brandCreateSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Name is required'),
+  category_id: z.coerce.number().int().positive('category_id is required'),
+  is_active: z.boolean().default(true),
 }).strict();
 
 const brandUpdateSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1).optional(),
+  category_id: z.coerce.number().int().positive().optional(),
+  is_active: z.boolean().optional(),
 }).strict();
 
 const productCreateSchema = z.object({
   category_id: z.number().int().positive('Valid category_id is required'),
   brand_id: z.number().int().positive('Valid brand_id is required'),
   name: z.string().min(1, 'Name is required'),
-  size: z.string().min(1, 'Size is required'),
-  container: z.enum(['glass', 'pet'], { message: "Container must be 'glass' or 'pet'" }),
-  unit_price: z.number().positive('Price must be positive'),
+  size: z.string().nullable().optional(),
+  container: z.enum(['glass', 'pet'], { message: "Container must be 'glass' or 'pet'" }).default('pet'),
+  unit_price: z.number().positive('Price must be positive').nullable().optional(),
   reorder_level: z.number().int().min(0).optional(),
 }).strict();
 
@@ -47,22 +61,38 @@ const productUpdateSchema = z.object({
 
 const deliveryRateCreateSchema = z.object({
   category_id: z.number().int().positive('Valid category_id is required'),
-  zone: z.string().min(1, 'Zone is required'),
+  zone: z.string().trim().min(1, 'Zone is required'),
   fee_per_order: z.number().min(0).optional(),
   fee_per_crate: z.number().min(0).optional(),
+  fee_per_unit: z.number().min(0).optional(),
+  is_active: z.boolean().optional(),
 }).strict();
 
 const deliveryRateUpdateSchema = z.object({
-  zone: z.string().min(1).optional(),
+  zone: z.string().trim().min(1).optional(),
   fee_per_order: z.number().min(0).optional(),
   fee_per_crate: z.number().min(0).optional(),
+  fee_per_unit: z.number().min(0).optional(),
+  is_active: z.boolean().optional(),
+}).strict();
+
+const zoneRateCreateSchema = z.object({
+  zone: z.string().trim().min(1, 'Destination Qebele is required'),
+  fee_per_unit: z.coerce.number().min(0, 'Rate must be >= 0'),
+  is_active: z.boolean().optional().default(true),
+}).strict();
+
+const zoneRateUpdateSchema = z.object({
+  new_zone: z.string().trim().min(1).optional(),
+  fee_per_unit: z.coerce.number().min(0).optional(),
+  is_active: z.boolean().optional(),
 }).strict();
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
 function parseId(raw, label = 'ID') {
   const id = parseInt(raw, 10);
-  if (isNaN(id)) return { error: `Invalid ${label}` };
+  if (!Number.isInteger(id) || id <= 0) return { error: `Invalid ${label}` };
   return { id };
 }
 
@@ -71,7 +101,7 @@ function handleZodError(res, err, context) {
     return res.status(400).json({
       success: false,
       code: 'BAD_INPUT',
-      message: err.errors.map((e) => e.message).join('; '),
+      message: (err.issues || err.errors || []).map((e) => e.message).join('; '),
     });
   }
   sendError(res, err, context);
@@ -79,9 +109,10 @@ function handleZodError(res, err, context) {
 
 // ── Categories ───────────────────────────────────────────────────────
 
-async function listCategories(_req, res) {
+async function listCategories(req, res) {
   try {
-    const data = await catalogueService.listCategories();
+    const activeOnly = req.query.activeOnly === 'true' || req.query.active_only === 'true';
+    const data = await catalogueService.listCategories({ activeOnly });
     res.json({ success: true, data });
   } catch (err) { sendError(res, err, 'listCategories'); }
 }
@@ -124,9 +155,13 @@ async function deleteCategory(req, res) {
 
 // ── Brands ───────────────────────────────────────────────────────────
 
-async function listBrands(_req, res) {
+async function listBrands(req, res) {
   try {
-    const data = await catalogueService.listBrands();
+    const { category_id, activeOnly, active_only } = req.query;
+    const data = await catalogueService.listBrands({
+      category_id: category_id ? parseInt(category_id, 10) : undefined,
+      activeOnly: activeOnly === 'true' || active_only === 'true',
+    });
     res.json({ success: true, data });
   } catch (err) { sendError(res, err, 'listBrands'); }
 }
@@ -192,6 +227,13 @@ async function getProduct(req, res) {
 async function createProduct(req, res) {
   try {
     const body = productCreateSchema.parse(req.body);
+    if (body.unit_price !== undefined && body.unit_price !== null && req.user?.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'Only admin users can set product selling prices',
+      });
+    }
     const data = await catalogueService.createProduct(body);
     res.status(201).json({ success: true, data });
   } catch (err) { handleZodError(res, err, 'createProduct'); }
@@ -223,9 +265,29 @@ async function listDeliveryRates(req, res) {
     const filters = {};
     if (req.query.category_id) filters.category_id = parseInt(req.query.category_id, 10);
     if (req.query.zone) filters.zone = req.query.zone;
+    if (req.query.activeOnly === 'true') filters.activeOnly = true;
     const data = await catalogueService.listDeliveryRates(filters);
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, data });
   } catch (err) { sendError(res, err, 'listDeliveryRates'); }
+}
+
+async function createZoneDeliveryRate(req, res) {
+  try {
+    const body = zoneRateCreateSchema.parse(req.body);
+    const data = await catalogueService.createZoneDeliveryRate(body);
+    res.status(201).json({ success: true, data });
+  } catch (err) { handleZodError(res, err, 'createZoneDeliveryRate'); }
+}
+
+async function updateZoneDeliveryRate(req, res) {
+  try {
+    const zone = decodeURIComponent(req.params.zone || '').trim();
+    if (!zone) return res.status(400).json({ success: false, code: 'BAD_INPUT', message: 'Zone is required' });
+    const body = zoneRateUpdateSchema.parse(req.body);
+    const data = await catalogueService.updateZoneDeliveryRate(zone, body);
+    res.json({ success: true, data });
+  } catch (err) { handleZodError(res, err, 'updateZoneDeliveryRate'); }
 }
 
 async function createDeliveryRate(req, res) {
@@ -259,5 +321,5 @@ module.exports = {
   listCategories, getCategory, createCategory, updateCategory, deleteCategory,
   listBrands, getBrand, createBrand, updateBrand, deleteBrand,
   listProducts, getProduct, createProduct, updateProduct, getProductPriceHistory,
-  listDeliveryRates, createDeliveryRate, updateDeliveryRate, deleteDeliveryRate,
+  listDeliveryRates, createDeliveryRate, updateDeliveryRate, createZoneDeliveryRate, updateZoneDeliveryRate, deleteDeliveryRate,
 };

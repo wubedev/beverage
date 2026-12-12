@@ -15,10 +15,34 @@ export function setToken(token) {
 }
 
 /**
- * Remove the stored JWT token.
+ * Get stored user profile.
+ */
+export function getStoredUser() {
+  try {
+    const raw = localStorage.getItem('wube_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Store user profile.
+ */
+export function setStoredUser(user) {
+  if (user) {
+    localStorage.setItem('wube_user', JSON.stringify(user));
+  } else {
+    localStorage.removeItem('wube_user');
+  }
+}
+
+/**
+ * Remove stored credentials.
  */
 export function removeToken() {
   localStorage.removeItem('wube_token');
+  localStorage.removeItem('wube_user');
 }
 
 /**

@@ -1,0 +1,372 @@
+@startuml analysis_class_diagram
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 65
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+
+title Wube Beverage Distribution Platform - Analysis-Level UML Class Diagram
+
+package "Identity & Business Partners" {
+  class User {
+    +username : String
+    +email : String
+    +fullName : String
+    +role : UserRole
+    +phone : String
+    +isActive : Boolean
+    +mustChangePassword : Boolean
+    --
+    +authenticate()
+    +rotatePassword()
+    +hasPermission(role)
+  }
+
+  class Retailer {
+    +businessName : String
+    +phone : String
+    +address : String
+    +deliveryZone : String
+    +isApproved : Boolean
+    +creditLimit : Money
+    +isActive : Boolean
+    --
+    +getOutstandingDebt()
+    +getAvailableCredit()
+    +canPurchaseOnCredit(amount)
+  }
+
+  class Supplier {
+    +name : String
+    +phone : String
+    +email : String
+    +address : String
+    +isActive : Boolean
+    --
+    +getOutstandingPayable()
+  }
+
+  class CompanyDriver {
+    +fullName : String
+    +vehicleLabel : String
+    +phone : String
+    +isActive : Boolean
+    --
+    +hasPortalAccount()
+  }
+}
+
+package "Beverage Catalogue" {
+  class Category {
+    +name : String
+    +packagingUnit : PackagingUnit
+    +requiresSize : Boolean
+    +allowedSizes : String[]
+    +defaultContainer : ContainerType
+    +isActive : Boolean
+    --
+    +enforcesSize()
+  }
+
+  class Brand {
+    +name : String
+    +isActive : Boolean
+  }
+
+  class Product {
+    +name : String
+    +size : String
+    +container : ContainerType
+    +sellingPrice : Money
+    +reorderLevel : Integer
+    +piecesPerUnit : Integer
+    +isActive : Boolean
+    --
+    +getAvailableStock()
+    +isLowStock()
+    +updateSellingPrice(newPrice)
+  }
+
+  class PriceChangeRecord {
+    +oldPrice : Money
+    +newPrice : Money
+    +changedAt : DateTime
+  }
+}
+
+package "Procurement & FEFO Inventory" {
+  class Purchase {
+    +totalCost : Money
+    +amountPaid : Money
+    +paymentStatus : PaymentStatus
+    +status : TransactionStatus
+    +purchasedAt : DateTime
+    --
+    +calculateBalance()
+    +recordSupplierPayment(amount)
+    +voidPurchase(reason)
+  }
+
+  class PurchaseItem {
+    +quantity : Integer
+    +unitCost : Money
+    +purchaseUnit : PackagingUnit
+    +expiryDate : Date
+    --
+    +getLineTotal()
+  }
+
+  class SupplierPayment {
+    +amount : Money
+    +method : PaymentMethod
+    +reference : String
+    +paidAt : DateTime
+  }
+
+  class StockBatch {
+    +quantityReceived : Integer
+    +quantityOnHand : Integer
+    +looseUnits : Integer
+    +unitCost : Money
+    +stockUnit : PackagingUnit
+    +expiryDate : Date
+    --
+    +isExpired()
+    +isNearExpiry(days)
+    +allocateFEFO(qty)
+    +deductDamage(qty, unit)
+  }
+
+  class StockMovement {
+    +movementType : MovementType
+    +quantity : Integer
+    +unit : String
+    +referenceType : String
+    +occurredAt : DateTime
+  }
+
+  class DamageReport {
+    +quantity : Integer
+    +damageUnit : String
+    +packageEquivalent : Decimal
+    +damageValue : Money
+    +reason : String
+    +status : ApprovalStatus
+    --
+    +approveWriteOff()
+    +reject(reason)
+  }
+
+  class StockReservation {
+    +quantity : Integer
+    +unit : PackagingUnit
+    +expiresAt : DateTime
+    +status : ReservationStatus
+    --
+    +isExpired()
+    +release()
+  }
+
+  class StockAlert {
+    +alertType : AlertType
+    +message : String
+    +isRead : Boolean
+    +createdAt : DateTime
+    --
+    +markAsRead()
+  }
+}
+
+package "Sales, Online Checkout & Delivery" {
+  class ShoppingCart {
+    +updatedAt : DateTime
+    --
+    +calculateSubtotal()
+    +clear()
+  }
+
+  class CartItem {
+    +quantity : Integer
+    +unit : PackagingUnit
+    --
+    +switchVariant(product)
+  }
+
+  class Sale {
+    +subtotal : Money
+    +deliveryFee : Money
+    +total : Money
+    +amountPaid : Money
+    +paymentStatus : PaymentStatus
+    +deliveryType : FulfillmentType
+    +deliveryZone : String
+    +isOnline : Boolean
+    +status : SaleStatus
+    +orderReviewStatus : String
+    +refundStatus : String
+    --
+    +completeSaleFEFO()
+    +recordPayment(amount)
+    +voidSale(reason)
+  }
+
+  class SaleItem {
+    +quantity : Integer
+    +unitPrice : Money
+    +lineTotal : Money
+    +saleUnit : PackagingUnit
+    --
+    +getCostOfGoodsSold()
+  }
+
+  class CustomerPayment {
+    +amount : Money
+    +method : PaymentMethod
+    +reference : String
+    +status : String
+    +paidAt : DateTime
+    --
+    +reverse()
+  }
+
+  class Delivery {
+    +status : DeliveryStatus
+    +driverAssignedAt : DateTime
+    +deliveredAt : DateTime
+    +customerConfirmedAt : DateTime
+    --
+    +assignDriver(driver)
+    +transitionTo(nextStatus)
+    +confirmReceipt()
+  }
+
+  class DeliveryRate {
+    +zone : String
+    +originQebele : String
+    +feePerOrder : Money
+    +feePerUnit : Money
+    +isActive : Boolean
+    --
+    +calculateFee(units)
+  }
+
+  class OrderRequest {
+    +requestType : RequestType
+    +status : ApprovalStatus
+    +reason : String
+    --
+    +approve()
+    +reject()
+  }
+
+  class ProductReview {
+    +rating : Integer
+    +comment : String
+    +createdAt : DateTime
+  }
+}
+
+package "Finance, Reporting & Audit" {
+  class Expense {
+    +description : String
+    +amount : Money
+    +category : String
+    +paymentMethod : PaymentMethod
+    +amountPaid : Money
+    +paymentStatus : PaymentStatus
+    +status : TransactionStatus
+    --
+    +recordSettlement(amount)
+    +voidReversal(reason)
+  }
+
+  class OwnerWithdrawal {
+    +amount : Money
+    +reason : String
+    +withdrawalDate : Date
+  }
+
+  class MonthlySnapshot {
+    +month : Date
+    +revenue : Money
+    +costOfGoods : Money
+    +grossProfit : Money
+    +expenses : Money
+    +damageLoss : Money
+    +netProfit : Money
+    +cashFlow : Money
+    +inventoryValue : Money
+    --
+    +closeAccountingPeriod()
+  }
+
+  class AuditLog {
+    +action : String
+    +entity : String
+    +createdAt : DateTime
+  }
+}
+
+' Partner & Account Associations
+User "0..1" -- "0..1" Retailer : owns account >
+User "0..1" -- "0..1" CompanyDriver : driver login >
+User "0..1" -- "0..*" Retailer : approves >
+
+' Catalogue Relationships
+Category "0..1" -- "0..*" Brand : groups >
+Category "0..1" -- "0..*" Product : classifies >
+Brand "0..1" -- "0..*" Product : brands >
+Product "1" -- "0..*" PriceChangeRecord : tracks price >
+User "1" -- "0..*" PriceChangeRecord : logs price >
+Supplier "0..*" -- "0..*" Category : supplies >
+Category "1" -- "0..*" DeliveryRate : priced by zone >
+
+' Procurement & Stock Relationships
+Supplier "1" -- "0..*" Purchase : fulfills >
+User "1" -- "0..*" Purchase : records >
+Purchase "1" *-- "1..*" PurchaseItem : contains >
+Purchase "0..1" -- "0..*" SupplierPayment : settles >
+Supplier "1" -- "0..*" SupplierPayment : receives >
+Product "1" -- "0..*" PurchaseItem : ordered in >
+PurchaseItem "1" -- "1" StockBatch : generates >
+Product "1" -- "0..*" StockBatch : stocked as >
+StockBatch "1" -- "1..*" StockMovement : logs >
+StockBatch "1" -- "0..*" DamageReport : written off via >
+Product "1" -- "0..*" DamageReport : damaged in >
+User "1" -- "0..*" DamageReport : reports >
+User "0..1" -- "0..*" DamageReport : approves >
+Product "1" -- "0..*" StockReservation : held via >
+Retailer "1" -- "0..*" StockReservation : reserves >
+Product "0..1" -- "0..*" StockAlert : triggers >
+StockBatch "0..1" -- "0..*" StockAlert : triggers >
+
+' Cart, Sales & Delivery Relationships
+Retailer "1" -- "0..*" ShoppingCart : maintains >
+ShoppingCart "1" *-- "0..*" CartItem : holds >
+Product "1" -- "0..*" CartItem : selected in >
+Retailer "1" -- "0..*" Sale : buys in >
+User "1" -- "0..*" Sale : processes >
+Sale "1" *-- "1..*" SaleItem : includes >
+Product "1" -- "0..*" SaleItem : sold in >
+SaleItem "0..*" -- "0..*" StockBatch : allocated FEFO >
+Sale "1" -- "0..*" CustomerPayment : paid via >
+Sale "1" -- "0..*" StockReservation : reserves >
+Sale "1" -- "0..1" Delivery : fulfilled by >
+User "0..1" -- "0..*" Delivery : drives >
+Sale "1" -- "0..*" OrderRequest : requests change >
+Retailer "1" -- "0..*" OrderRequest : submits >
+Sale "1" -- "0..*" ProductReview : reviewed after >
+Product "1" -- "0..*" ProductReview : rated by >
+Retailer "1" -- "0..*" ProductReview : writes >
+
+' Finance & Audit Relationships
+User "1" -- "0..*" Expense : records >
+User "1" -- "0..*" OwnerWithdrawal : withdraws >
+User "1" -- "0..*" MonthlySnapshot : closes >
+User "0..1" -- "0..*" AuditLog : audited in >
+
+@enduml

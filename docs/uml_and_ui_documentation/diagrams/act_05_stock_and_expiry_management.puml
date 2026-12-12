@@ -1,0 +1,56 @@
+@startuml act_05_stock_and_expiry_management
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Activity Diagram 5 - Stock Monitoring, Live Expiry View & Scheduled CLI Notifications
+
+|Live Application (StockPage / API / FEFO)|
+start
+:Open Stock Management (/admin/stock);
+:Query Live KPIs, Stock by Category & 60-Day Expiring Batches from PostgreSQL;
+if (Actor Role == Staff?) then (Yes)
+  :Hide Inventory Valuation KPI & Batch Cost Columns;
+else (Admin / Manager)
+  :Display Full Cost & Inventory Valuation;
+endif
+
+fork
+  :Inspect Stock Tab & Category Hierarchy Drill-Down;
+  if (On-Hand Quantity < Reorder Level?) then (Low Stock / Out)
+    :Navigate to Purchases (/admin/purchases) to Restock;
+  else (Healthy)
+  endif
+fork again
+  :Inspect Batches & Stock Movements Tabs;
+  :Expand Batch Row -> Trace Purchase Ref & Ledger Movements;
+fork again
+  :Inspect Expiry Tab (Dynamic Query on stock_batches, 60-Day Horizon);
+  if (Batch Expiry Tier?) then (Expired With Remaining Stock)
+    :fn_allocate_fefo() Automatically Excludes Batch from Sales;
+    :Operator Triggers Damage Write-Off (/admin/damages);
+  else (Critical <=14d / Warning 15-30d / Notice 31-60d)
+    :FEFO Automatically Allocates Earliest Valid Batch on Sales;
+  endif
+fork again
+  :Inspect Alerts Tab (Reads Existing Rows from alerts Table);
+  if (Unread Alerts Present?) then (Yes)
+    :Click "Mark read" (PUT /api/stock/alerts/:id/read);
+  endif
+end fork
+
+|Manual / Scheduled CLI Jobs (Outside server.js)|
+:Run scripts/expiry-alerts.js (Manual or External Cron);
+:Scan stock_batches (Expired & <=7d) + v_low_stock -> INSERT alerts;
+:Call release_expired_reservations();
+
+:Run jobs/expiryNotifications.js (Manual or External Cron);
+:Find Batches Expiring <= EXPIRY_WARNING_DAYS (Default 30d);
+if (expiry_notifications Table Exists & SMTP_HOST Configured?) then (Yes)
+  :Send Email via Nodemailer & Mark delivery_status = 'sent';
+else (No SMTP / Unconfigured)
+  :Record delivery_status = 'failed' ('SMTP not configured') — No Fake Email;
+endif
+stop
+@enduml

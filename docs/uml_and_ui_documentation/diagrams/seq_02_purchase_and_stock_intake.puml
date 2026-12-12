@@ -1,0 +1,61 @@
+@startuml seq_02_purchase_and_stock_intake
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 2 - Purchasing Products from Suppliers & Stock Intake
+
+actor "Admin / Manager / Staff" as Actor
+participant "PurchasesPage &\nDynamicPurchaseForm" as FE
+participant "Purchase Route &\nAuth Middleware" as MW
+participant "purchaseController" as Ctrl
+participant "purchaseService" as Svc
+database "PostgreSQL\n(TX + Triggers)" as DB
+
+Actor -> FE : Select supplier, category (Crate/Dozen), product/size, qty, cost, expiry, payment preset
+Actor -> FE : Confirm Purchase -> Click "Confirm & Save"
+FE -> MW : POST /api/purchases (Bearer JWT)
+MW -> DB : authenticate() -> reload user & verify token_version
+MW -> MW : authorize('admin', 'manager', 'staff')
+alt Unauthenticated / Forbidden
+  MW --> FE : 401 UNAUTHENTICATED / 403 FORBIDDEN
+else Authorized
+  MW -> Ctrl : createPurchase(req, res)
+  Ctrl -> Ctrl : Zod validate createSchema
+  alt Role == 'staff' and amount_paid > 0
+    Ctrl --> FE : 403 FORBIDDEN (Staff cannot record supplier payments)
+  else Valid payload
+    Ctrl -> Svc : createPurchase(payload, actorUser)
+    Svc -> DB : BEGIN TRANSACTION
+    Svc -> DB : Verify supplier is_active (reject inactive / Eden)
+    Svc -> Svc : Calculate totalCost via Decimal.js & payment_status (unpaid/partial/paid)
+    Svc -> DB : INSERT INTO purchases (...)
+    loop For each line item
+      Svc -> DB : resolvePurchaseProduct() & enforce purchase_unit == category_unit (trg_enforce_purchase_item_unit)
+      Svc -> DB : INSERT INTO purchase_items (...) (trg_purchase_items_active_guard)
+      Svc -> DB : INSERT INTO stock_batches (quantity_on_hand = quantity_received)
+      Svc -> DB : INSERT INTO stock_movements (movement_type='purchase')
+    end
+    opt amount_paid > 0
+      Svc -> DB : INSERT INTO purchase_payments & supplier_payments
+    end
+    Svc -> DB : INSERT INTO audit_log (action='CREATE_PURCHASE')
+    Svc -> DB : COMMIT
+    Svc --> Ctrl : Created purchase (costs redacted for staff)
+    Ctrl --> FE : 201 Created { purchase }
+    FE --> Actor : Display "Purchase #ID saved successfully!"
+  end
+end
+
+opt Subsequent Supplier Debt Settlement (Admin / Manager only)
+  Actor -> FE : Click "Record Payment" -> enter amount & method
+  FE -> MW : POST /api/purchases/:id/payments (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin', 'manager')
+  MW -> Ctrl : recordPurchasePayment()
+  Ctrl -> Svc : recordPurchasePayment(id, amount, method, ref)
+  Svc -> DB : TX: SELECT purchases FOR UPDATE -> reject if voided or amount > balance -> INSERT purchase_payments & supplier_payments -> UPDATE purchases.amount_paid & payment_status -> COMMIT
+  Ctrl --> FE : 200 OK { updated purchase }
+end
+
+@enduml

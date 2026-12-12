@@ -1,0 +1,51 @@
+@startuml seq_04_damage_report_and_approval
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 4 - Damaged Stock Reporting & Approval Write-Off
+
+actor "Staff / Manager / Admin" as Reporter
+actor "Admin / Manager" as Approver
+participant "DamagesPage /\nStockPage" as FE
+participant "Stock Route &\nAuth Middleware" as MW
+participant "stockController" as Ctrl
+participant "stockService" as Svc
+database "PostgreSQL\n(TX + approve_damage)" as DB
+
+Reporter -> FE : Select Category, Brand, Product, Size, Batch, Unit (Crate/Dozen/Bottle), Qty, Reason
+FE -> MW : POST /api/stock/damages (Bearer JWT)
+MW -> DB : authenticate()
+MW -> MW : authorize('admin', 'manager', 'staff')
+MW -> Ctrl : createDamageReport(req, res)
+Ctrl -> Ctrl : Zod validate & check evidence_url safety
+Ctrl -> Svc : createDamageReport(payload, actorUser)
+Svc -> DB : Verify batch belongs to product, pieces_per_unit conversion & available qty
+Svc -> DB : INSERT INTO damage_reports (status='pending') & audit_log ('CREATE_DAMAGE_REPORT')
+Svc --> Ctrl : Pending report (financial loss hidden for staff)
+Ctrl --> FE : 201 Created
+
+Approver -> FE : Review pending report on DamagesPage / StockPage
+alt Approve Write-Off
+  Approver -> FE : Click "Approve"
+  FE -> MW : POST /api/stock/damages/:id/approve (Bearer JWT)
+  MW -> DB : authenticate()
+  MW -> MW : authorize('admin', 'manager')
+  MW -> Ctrl : approveDamage()
+  Ctrl -> Svc : approveDamage(damageId, actorUser)
+  Svc -> DB : BEGIN TRANSACTION
+  Svc -> DB : SELECT approve_damage(damageId, userId) -> lock damage_reports & stock_batches; deduct package or loose_units; compute package_equivalent & damage_value; INSERT stock_movements ('damage'); UPDATE damage_reports status='approved'
+  Svc -> DB : INSERT INTO audit_log ('APPROVE_DAMAGE') & COMMIT
+  Ctrl --> FE : 200 OK { approved report }
+else Reject Write-Off
+  Approver -> FE : Click "Reject" & enter mandatory rejection_reason
+  FE -> MW : POST /api/stock/damages/:id/reject (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin', 'manager')
+  MW -> Ctrl : rejectDamage()
+  Ctrl -> Svc : rejectDamage(damageId, reason, actorUser)
+  Svc -> DB : UPDATE damage_reports SET status='rejected', rejection_reason; audit_log ('REJECT_DAMAGE')
+  Ctrl --> FE : 200 OK { rejected report }
+end
+
+@enduml

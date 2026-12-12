@@ -1,0 +1,50 @@
+@startuml seq_08_ai_assistant_query
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 8 - Read-Only AI Business Intelligence & Forecasting Query
+
+actor "Admin / Manager / Staff" as User
+participant "AssistantPage\n(/admin/assistant)" as FE
+participant "Assistant Route &\nAuth Middleware" as MW
+participant "assistantController" as Ctrl
+participant "assistantService,\nassistantTools & Forecast" as Svc
+participant "Google Gemini API\n(@google/genai)" as Gemini
+database "PostgreSQL\n(BEGIN READ ONLY)" as DB
+
+User -> FE : Enter ERP question or click role-scoped prompt chip
+FE -> MW : POST /api/assistant/chat { message, history } (Bearer JWT)
+MW -> DB : authenticate()
+MW -> MW : authorize('admin', 'manager', 'staff') & assistantLimiter (30 req / min)
+MW -> Ctrl : chat(req, res)
+Ctrl -> Ctrl : Zod validate message (1..2000 chars) & history
+Ctrl -> Svc : chat(message, history, actorUser)
+alt GEMINI_API_KEY missing or invalid
+  Svc --> Ctrl : 503 AI_NOT_CONFIGURED
+  Ctrl --> FE : 503 Service Unavailable
+else API Key Configured
+  Svc -> Svc : Select ROLE_TOOL_ALLOWLIST (admin: 20, manager: 17, staff: 5 tools) & role-scoped systemInstruction
+  Svc -> Gemini : models.generateContent(contents, functionDeclarations) [25s timeout -> 504 AI_TIMEOUT]
+
+  loop Up to GEMINI_MAX_TOOL_ITERATIONS (5) while functionCalls returned
+    Gemini --> Svc : functionCall { toolName, args }
+    alt Tool not in user role allowlist
+      Svc --> Gemini : { success: false, code: UNAUTHORIZED_TOOL }
+    else Tool permitted
+      Svc -> Svc : Zod validate tool arguments
+      Svc -> DB : Execute authorized read-only query (BEGIN READ ONLY in assistantForecast or read-only report/stockService)
+      DB --> Svc : Read-only rows
+      Svc --> Gemini : functionResponse { success: true, data }
+    end
+  end
+
+  Gemini --> Svc : Final grounded analytical answer
+  Svc -> Svc : buildVisualArtifacts() -> summary_cards, charts, tables
+  Svc --> Ctrl : { response, model, reporting_period, tools_used, summary_cards, charts, tables, usage }
+  Ctrl --> FE : 200 OK
+  FE --> User : Render Markdown summary, KPI cards, Recharts visualization & table
+end
+
+@enduml

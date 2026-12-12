@@ -6,7 +6,7 @@ const { sendError } = require('../utils/errorResponse');
 
 function handleZod(res, err, ctx) {
   if (err instanceof z.ZodError) {
-    return res.status(400).json({ success: false, code: 'BAD_INPUT', message: err.errors.map(e => e.message).join('; ') });
+    return res.status(400).json({ success: false, code: 'BAD_INPUT', message: (err.issues || err.errors || []).map(e => e.message).join('; ') });
   }
   sendError(res, err, ctx);
 }
@@ -14,7 +14,7 @@ function handleZod(res, err, ctx) {
 const createSchema = z.object({
   amount: z.number().positive(),
   reason: z.string().optional(),
-  withdrawal_date: z.string().optional(),
+  withdrawal_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'withdrawal_date must be YYYY-MM-DD').optional(),
 }).strict();
 
 async function listWithdrawals(req, res) {

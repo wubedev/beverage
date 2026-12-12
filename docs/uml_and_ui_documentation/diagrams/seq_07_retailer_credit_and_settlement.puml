@@ -1,0 +1,57 @@
+@startuml seq_07_retailer_credit_and_settlement
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 7 - Retailer Credit Authorization & Debt Settlement
+
+actor "Administrator" as Admin
+actor "Admin / Manager / Staff" as Cashier
+participant "RetailersPage /\nRetailerDetailPage" as FE
+participant "Retailer / Sale Route &\nAuth Middleware" as MW
+participant "retailer / saleController" as Ctrl
+participant "retailer / saleService" as Svc
+database "PostgreSQL\n(retailers, sales, payments, audit_log)" as DB
+
+group Approve Retailer & Set Credit Limit (Admin Only)
+  Admin -> FE : Click "Credit" / "Authorize Credit" -> enter credit_limit (ETB)
+  FE -> MW : POST /api/retailers/:id/approve (Bearer JWT)
+  MW -> DB : authenticate()
+  MW -> MW : authorize('admin')
+  alt Non-Admin Actor
+    MW --> FE : 403 FORBIDDEN
+  else Admin Authorized
+    MW -> Ctrl : retailerController.approveRetailer()
+    Ctrl -> Svc : approveRetailer(id, creditLimit, adminId)
+    Svc -> DB : UPDATE retailers SET is_approved=true, credit_limit, approved_by, approved_at
+    Svc -> DB : INSERT INTO audit_log ('APPROVE_RETAILER')
+    Ctrl --> FE : 200 OK { updated retailer }
+  end
+end
+
+group View Retailer Financial Analytics (Admin / Manager Only)
+  Cashier -> FE : Open Retailer Detail (/admin/retailers/:id)
+  FE -> MW : GET /api/retailers/:id/analytics (Bearer JWT)
+  MW -> MW : authenticate() & authorize('admin', 'manager')
+  MW -> Ctrl : getRetailerAnalytics() -> Svc.getRetailerAnalytics()
+  Svc -> DB : Query retailers, sales, quick_sales, payments & v_retailer_debt
+  DB --> Svc : Total purchases, paid, outstanding debt, available credit
+  Ctrl --> FE : 200 OK { analytics, sales, payments }
+end
+
+group Record Customer Debt Settlement Payment
+  Cashier -> FE : Open Settlement Modal -> select open sale, enter amount & method (+ reference if bank/mobile)
+  FE -> MW : POST /api/sales/:id/payments [or /api/sales/quick/:id/payments]
+  MW -> MW : authenticate() & authorize('admin', 'manager', 'staff')
+  MW -> Ctrl : saleController.recordSalePayment() -> Svc.recordSalePayment()
+  Svc -> DB : BEGIN TRANSACTION
+  Svc -> DB : SELECT sales FOR UPDATE -> reject voided or amount > remaining balance
+  Svc -> DB : INSERT INTO sale_payments & payments (trg_payment_reference enforces unique bank/mobile ref)
+  Svc -> DB : UPDATE sales SET amount_paid = amount_paid + amount, payment_status = CASE WHEN paid in full THEN 'paid' ELSE 'partial' END
+  Svc -> DB : INSERT INTO audit_log ('PAYMENT') & COMMIT
+  Ctrl --> FE : 200 OK { updated sale }
+  FE --> Cashier : Refresh Retailer Outstanding Debt & Payment Ledger
+end
+
+@enduml

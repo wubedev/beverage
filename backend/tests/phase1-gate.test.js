@@ -1,24 +1,38 @@
 'use strict';
-require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 
-const app = require('../server');
+const path = require('path');
+process.env.NODE_ENV = 'test';
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+const { test, describe, before, after } = require('node:test');
+const assert = require('node:assert/strict');
 const http = require('http');
-const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
 
-function httpReq(method, path, body, headers = {}) {
+const app = require('../server');
+const { pool, query } = require('../conf/db.config');
+const { assertDisposableDatabase } = require('./helpers/testDbGuard');
+
+function httpReq(baseUrl, method, urlPath, body, headers = {}) {
   return new Promise((resolve, reject) => {
+    const parsed = new URL(urlPath, baseUrl);
     const opts = {
-      hostname: '127.0.0.1',
-      port: 5670,
-      path,
+      hostname: parsed.hostname,
+      port: parsed.port,
+      path: parsed.pathname + parsed.search,
       method,
       headers: { 'Content-Type': 'application/json', ...headers },
     };
     const req = http.request(opts, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));
-      res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
+      res.on('end', () => {
+        try {
+          resolve({ status: res.statusCode, body: data ? JSON.parse(data) : null });
+        } catch {
+          resolve({ status: res.statusCode, body: data });
+        }
+      });
     });
     req.on('error', reject);
     if (body) req.write(JSON.stringify(body));
@@ -26,91 +40,66 @@ function httpReq(method, path, body, headers = {}) {
   });
 }
 
-async function runGate() {
-  const server = app.listen(5670, async () => {
-    console.log('Server started on 5670');
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+describe('Phase 1 Security & Auth Gates', () => {
+  let server;
+  let baseUrl;
+  let tempUserId = null;
 
-    try {
-      // Gate check a: POST /api/login admin@wube.com/admin123 → 200 + JWT
-      console.log('\n=== Gate Check A: Login ===');
-      const loginRes = await httpReq('POST', '/api/login', {
-        email: 'admin@wube.com',
-        password: 'admin123',
-      });
-      console.log('Status:', loginRes.status);
-      console.log('Success:', loginRes.body.success);
-      console.log('Has token:', !!loginRes.body.data?.token);
-      console.log('User role:', loginRes.body.data?.user?.role);
-      const token = loginRes.body.data?.token;
+  before(async () => {
+    await assertDisposableDatabase({ query }, { context: 'phase1-gate.test.js' });
 
-      if (loginRes.status !== 200 || !token) {
-        console.log('GATE A FAILED');
-        server.close(); await pool.end();
-        process.exit(1);
-      }
-      console.log('GATE A PASSED ✓');
-
-      // Gate check b: GET /api/auth/profile without token → 401
-      console.log('\n=== Gate Check B: Profile without token ===');
-      const noTokenRes = await httpReq('GET', '/api/auth/profile');
-      console.log('Status:', noTokenRes.status);
-      console.log('Code:', noTokenRes.body.code);
-
-      if (noTokenRes.status !== 401) {
-        console.log('GATE B FAILED');
-        server.close(); await pool.end();
-        process.exit(1);
-      }
-      console.log('GATE B PASSED ✓');
-
-      // Gate check c: Deactivate admin → old JWT returns 401 (proves DB reload)
-      console.log('\n=== Gate Check C: Role reload from DB ===');
-      // Create a temp second admin so we can deactivate the first
-      const hash = await bcrypt.hash('temp12345', 12);
-      await pool.query(
-        "INSERT INTO users (full_name, email, username, password, role) VALUES ('Temp Admin', 'temp@wube.com', 'tempadmin', $1, 'admin')",
-        [hash]
-      );
-      console.log('Temp admin created');
-
-      // Now deactivate the original admin
-      await pool.query("UPDATE users SET is_active = false WHERE email = 'admin@wube.com'");
-      console.log('Admin deactivated in DB');
-
-      const profileRes = await httpReq('GET', '/api/auth/profile', null, {
-        Authorization: 'Bearer ' + token,
-      });
-      console.log('Status:', profileRes.status);
-      console.log('Code:', profileRes.body.code);
-
-      if (profileRes.status !== 401) {
-        console.log('GATE C FAILED - expected 401 for deactivated user');
-        // Restore
-        await pool.query("UPDATE users SET is_active = true WHERE email = 'admin@wube.com'");
-        await pool.query("DELETE FROM users WHERE email = 'temp@wube.com'");
-        server.close(); await pool.end();
-        process.exit(1);
-      }
-      console.log('GATE C PASSED ✓ - Deactivated user gets 401 (DB role reload works)');
-
-      // Restore admin and remove temp
-      await pool.query("UPDATE users SET is_active = true WHERE email = 'admin@wube.com'");
-      await pool.query("DELETE FROM audit_log WHERE user_id = (SELECT user_id FROM users WHERE email = 'temp@wube.com')");
-      await pool.query("DELETE FROM users WHERE email = 'temp@wube.com'");
-      console.log('Admin restored, temp removed');
-      await pool.end();
-
-      console.log('\n=== ALL PHASE 1 GATES PASSED ===');
-      server.close();
-      process.exit(0);
-    } catch (err) {
-      console.error('Error:', err.message, err.stack);
-      try { await pool.end(); } catch (_) {}
-      server.close();
-      process.exit(1);
-    }
+    server = http.createServer(app);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    baseUrl = `http://127.0.0.1:${server.address().port}`;
   });
-}
 
-runGate();
+  after(async () => {
+    if (tempUserId) {
+      await query('UPDATE users SET is_active = false WHERE user_id = $1', [tempUserId]).catch(() => {});
+    }
+    if (server) await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+  });
+
+  test('Gate A & B & C: Login JWT works, unauthenticated profile fails 401, deactivated user JWT fails 401 via DB reload', async () => {
+    // Gate A: real login returns 200 + JWT
+    const loginRes = await httpReq(baseUrl, 'POST', '/api/login', {
+      email: 'admin@wube.com',
+      password: 'admin123',
+    });
+    assert.equal(loginRes.status, 200);
+    assert.equal(loginRes.body.success, true);
+    assert.ok(loginRes.body.data?.token, 'Admin login returns JWT');
+    assert.equal(loginRes.body.data?.user?.role, 'admin');
+
+    // Gate B: profile without token returns 401
+    const noTokenRes = await httpReq(baseUrl, 'GET', '/api/auth/profile');
+    assert.equal(noTokenRes.status, 401);
+
+    // Gate C: deactivate temporary admin in DB -> existing JWT is rejected with 401
+    const uniq = Date.now();
+    const email = `gate_temp_${uniq}@test.local`;
+    const hash = await bcrypt.hash('TempPass123!', 10);
+    const { rows: [tempUser] } = await query(
+      `INSERT INTO users (full_name, email, username, password, role, is_active)
+       VALUES ($1, $2, $3, $4, 'admin', true) RETURNING user_id`,
+      ['Temp Gate Admin', email, `gate_temp_${uniq}`, hash]
+    );
+    tempUserId = tempUser.user_id;
+
+    const tempLogin = await httpReq(baseUrl, 'POST', '/api/login', {
+      email,
+      password: 'TempPass123!',
+    });
+    assert.equal(tempLogin.status, 200);
+    const tempToken = tempLogin.body.data?.token;
+    assert.ok(tempToken);
+
+    await query('UPDATE users SET is_active = false WHERE user_id = $1', [tempUserId]);
+
+    const revokedRes = await httpReq(baseUrl, 'GET', '/api/auth/profile', null, {
+      Authorization: `Bearer ${tempToken}`,
+    });
+    assert.equal(revokedRes.status, 401, 'Deactivated user must get 401 via live DB reload');
+  });
+});

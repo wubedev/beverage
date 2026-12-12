@@ -1,0 +1,64 @@
+@startuml seq_05_online_order_chapa_and_delivery
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 5 - Online Order, Chapa Payment, Driver Assignment & Delivery
+
+actor "Retailer" as Ret
+actor "Admin" as Adm
+actor "Driver" as Drv
+participant "Frontend\n(Checkout / Deliveries / Driver / Orders)" as FE
+participant "Online/Chapa Route &\nAuth Middleware" as MW
+participant "onlineController &\nchapaController" as Ctrl
+participant "onlineService &\nchapaService" as Svc
+participant "Chapa Payment API" as Chapa
+database "PostgreSQL" as DB
+
+Ret -> FE : Select Transport/Zone & Click "Pay with Chapa"
+FE -> MW : POST /api/online/orders (Bearer JWT)
+MW -> MW : authenticate() & authorize('retailer') & onlineMutationLimiter
+MW -> Ctrl : placeOrder() -> Svc.placeOnlineOrder()
+Svc -> DB : TX: lockAndCheckAvailability() -> INSERT sales (pending, unpaid) & sale_items -> INSERT stock_reservations (30-min TTL) -> delete checked-out cart_items
+Ctrl --> FE : 201 Created { sale_id }
+
+FE -> MW : POST /api/chapa/initialize { sale_id }
+MW -> MW : authenticate() & chapaUserLimiter
+MW -> Ctrl : chapaController.initialize() -> Svc.initializePayment()
+Svc -> DB : TX: Lock sales FOR UPDATE, verify reservation, INSERT chapa_transactions (tx_ref, status='pending'), COMMIT
+Svc -> Chapa : POST /transaction/initialize (ETB, tx_ref) [outside DB lock]
+Chapa --> Svc : { checkout_url }
+Ctrl --> FE : 200 OK { checkout_url }
+
+Ret -> Chapa : Complete Chapa Hosted Payment
+alt Asynchronous Webhook
+  Chapa -> Ctrl : POST /api/chapa/webhook (HMAC-SHA256)
+else Frontend Return Verification
+  FE -> MW : GET /api/chapa/verify/:txRef (Bearer JWT)
+  MW -> Ctrl : chapaController.verify()
+end
+Ctrl -> Svc : verifyPayment(txRef)
+Svc -> Chapa : GET /transaction/verify/:tx_ref
+Chapa --> Svc : status = success, amount ETB
+Svc -> DB : TX: Validate amount/currency -> mark stock_reservations 'used' -> complete_sale(sale_id) (FEFO) -> INSERT payments & sale_payments ('chapa') -> INSERT deliveries ('pending') -> mark chapa_transactions fulfilled
+
+Adm -> FE : Assign Company Driver on /admin/deliveries
+FE -> MW : PATCH /api/online/deliveries/:id/assign (Bearer JWT)
+MW -> MW : authenticate() & authorize('admin')
+MW -> Ctrl : assignDriver() -> Svc.assignDriver()
+Svc -> DB : TX: Validate paid/completed -> link company_drivers -> UPDATE deliveries (driver_id, status='assigned') -> audit_log
+
+Drv -> FE : View assigned queue on /driver/dashboard & advance status
+FE -> MW : PATCH /api/online/deliveries/:id/status { status: 'delivered' }
+MW -> MW : authenticate() & authorize('admin','manager','staff','driver')
+MW -> Ctrl : transitionStatus() -> Svc.transitionDeliveryStatus()
+Svc -> DB : Validate driver ownership & ALLOWED_TRANSITIONS -> UPDATE deliveries ('delivered', delivered_at) -> audit_log & order_customer_updates
+
+Ret -> FE : Click "I received my order, thank you!" on /orders
+FE -> MW : POST /api/online/orders/:id/confirm-delivery
+MW -> MW : authenticate() & authorize('retailer')
+MW -> Ctrl : confirmDelivery() -> Svc.confirmOrderDelivery()
+Svc -> DB : UPDATE deliveries SET customer_confirmed_at = NOW(), status = 'delivered' -> audit_log
+
+@enduml

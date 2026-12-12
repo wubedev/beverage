@@ -1,0 +1,40 @@
+@startuml act_04_online_order_and_delivery
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Activity Diagram 4 - Online Chapa Order, Driver Assignment & Delivery
+
+start
+:Retailer Adds Items to Cart (/products -> /cart);
+:Proceed to Checkout (/checkout);
+:Choose Transport (Own Transport FREE vs Company Car / Distributor Delivery + Zone);
+:Submit Order (POST /api/online/orders);
+:Create Pending Unpaid Sale + 30-Min stock_reservations;
+:Initialize Chapa Hosted Checkout (POST /api/chapa/initialize);
+:Retailer Completes Payment on Chapa Gateway;
+if (Chapa Verification == Success & Amount Matches?) then (No)
+  :Mark Chapa Attempt Failed/Expired & Release Reservations;
+  stop
+else (Yes)
+  :Consume Reservations, Run complete_sale() (FEFO), Record Payment, Create Delivery ('pending');
+endif
+
+if (Delivery Type == owner_delivery?) then (Yes)
+  :Admin Assigns Company Driver on /admin/deliveries (status = 'assigned');
+  :Driver Views Queue on /driver/dashboard;
+  :Driver Advances Status (Preparing -> Ready -> Out for Delivery);
+  if (Delivery Successful?) then (Yes)
+    :Driver Marks Delivered (status = 'delivered');
+  else (Issue)
+    :Driver Marks Failed Delivery (status = 'failed_delivery');
+    stop
+  endif
+else (Warehouse Pickup)
+  :Staff / Manager Marks Ready & Picked Up;
+endif
+
+:Retailer Confirms Receipt & Submits Product Review on /orders;
+stop
+@enduml

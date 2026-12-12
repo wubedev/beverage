@@ -1,0 +1,102 @@
+-- ============================================================
+-- Migration 013: Register Manually-Executed Migrations
+-- ============================================================
+-- Purpose: Register migrations that were executed manually
+--          but never tracked in _migrations table
+-- Evidence: Phase 1G forensic verification
+-- Status: Safe reconciliation - does not modify schema or data
+-- ============================================================
+--
+-- BACKGROUND:
+-- - Migration 010_normalize_catalogue.sql was CONFIRMED executed
+--   (Eden deactivated, Ambo deleted, function matches 010 version)
+-- - Migration 011_supplier_phone_unique.sql was STRONGLY SUPPORTED
+--   (DDL changes present, backfills absent due to timing)
+-- - Migration 012_db_functions.sql was CONFIRMED executed
+--   (4 unique functions exist: record_purchase, pay_supplier, 
+--    receive_payment, create_sale_with_payment)
+-- - Migration 009_normalize_catalogue.sql execution NOT PROVEN
+--   (evidence contradictory, function matches 010 not 009)
+--
+-- SAFETY:
+-- - Uses NOW() for applied_at (honest timestamp, not backdated)
+-- - ON CONFLICT DO NOTHING prevents duplicate registration
+-- - No schema or data modifications
+-- - Prevents dangerous reruns of migrations containing DELETE logic
+--
+-- ============================================================
+
+BEGIN;
+
+-- Verify current state
+DO $$
+DECLARE
+  registered_count INT;
+BEGIN
+  SELECT COUNT(*) INTO registered_count FROM _migrations;
+  IF registered_count != 10 THEN
+    RAISE EXCEPTION 'Expected 10 registered migrations, found %. Stopping for safety.', registered_count;
+  END IF;
+  RAISE NOTICE 'Verified: 10 migrations currently registered';
+END $$;
+
+-- Register 010_normalize_catalogue.sql (CONFIRMED EXECUTED)
+-- Evidence: Eden deactivated, Ambo deleted, unique function error message format
+INSERT INTO _migrations (name, applied_at)
+VALUES ('010_normalize_catalogue.sql', NOW())
+ON CONFLICT (name) DO NOTHING;
+
+-- Register 011_supplier_phone_unique.sql (STRONGLY SUPPORTED)
+-- Evidence: DDL changes present (phone NOT NULL, unique index, columns added)
+INSERT INTO _migrations (name, applied_at)
+VALUES ('011_supplier_phone_unique.sql', NOW())
+ON CONFLICT (name) DO NOTHING;
+
+-- Register 012_db_functions.sql (CONFIRMED EXECUTED)
+-- Evidence: 4 unique functions exist (not in any other migration)
+INSERT INTO _migrations (name, applied_at)
+VALUES ('012_db_functions.sql', NOW())
+ON CONFLICT (name) DO NOTHING;
+
+-- Verification: Ensure all 3 were registered
+DO $$
+DECLARE
+  final_count INT;
+  new_count INT;
+BEGIN
+  SELECT COUNT(*) INTO final_count FROM _migrations;
+  new_count := final_count - 10;
+  
+  RAISE NOTICE 'Migration registration complete';
+  RAISE NOTICE 'Previous count: 10';
+  RAISE NOTICE 'New registrations: %', new_count;
+  RAISE NOTICE 'Final count: %', final_count;
+  
+  IF final_count != 13 THEN
+    RAISE WARNING 'Expected 13 migrations, found %. Check for conflicts.', final_count;
+  END IF;
+END $$;
+
+-- Show final migration list
+SELECT 
+  ROW_NUMBER() OVER (ORDER BY applied_at) as seq,
+  name,
+  applied_at,
+  CASE 
+    WHEN name IN ('010_normalize_catalogue.sql', '011_supplier_phone_unique.sql', '012_db_functions.sql')
+    THEN 'NEWLY REGISTERED'
+    ELSE 'PREVIOUSLY REGISTERED'
+  END as registration_status
+FROM _migrations
+ORDER BY applied_at;
+
+COMMIT;
+
+-- ============================================================
+-- POST-MIGRATION NOTES:
+-- - 009_normalize_catalogue.sql intentionally NOT registered
+--   (execution not proven, would create false historical record)
+-- - 012_smoke_test.sql renamed to .disabled (test file, not production migration)
+-- - Future migrations (014+) will now execute safely
+-- - Migration 010 rerun prevented (contains dangerous DELETE logic)
+-- ============================================================

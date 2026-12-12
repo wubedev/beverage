@@ -1,0 +1,678 @@
+{
+  "generated_at": "2026-12-11T20:57:39.842Z",
+  "source_database": "wube_db",
+  "verified_restore_database": "wube_restore_check",
+  "backups": {
+    "wube_db": {
+      "file": "backend/db/backups/wube_db_pre_migration_2026-12-11.dump",
+      "sizeBytes": 241695,
+      "tocEntries": 517
+    },
+    "wube_db_test": {
+      "file": "backend/db/backups/wube_db_test_2026-12-11.dump",
+      "sizeBytes": 295522,
+      "tocEntries": 522
+    }
+  },
+  "table_count": 37,
+  "tables": {
+    "_migrations": {
+      "row_count": 19,
+      "table_md5": "d390c8993f73c56a48d945405bc97bb9",
+      "columns": [
+        "id",
+        "name",
+        "applied_at"
+      ],
+      "pk_columns": [
+        "id"
+      ]
+    },
+    "alerts": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "alert_id",
+        "alert_type",
+        "entity",
+        "entity_id",
+        "message",
+        "is_read",
+        "created_at"
+      ],
+      "pk_columns": [
+        "alert_id"
+      ]
+    },
+    "app_settings": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "key",
+        "value",
+        "updated_at"
+      ],
+      "pk_columns": [
+        "key"
+      ]
+    },
+    "audit_log": {
+      "row_count": 37,
+      "table_md5": "6dd4c224bf8229959e6733d348d57c17",
+      "columns": [
+        "id",
+        "user_id",
+        "action",
+        "entity",
+        "entity_id",
+        "details",
+        "ip_address",
+        "created_at"
+      ],
+      "pk_columns": [
+        "id"
+      ]
+    },
+    "brands": {
+      "row_count": 8,
+      "table_md5": "c1ee245e32433fd9f831c9581c2aa136",
+      "columns": [
+        "brand_id",
+        "name",
+        "created_at",
+        "category_id"
+      ],
+      "pk_columns": [
+        "brand_id"
+      ]
+    },
+    "cart_items": {
+      "row_count": 1,
+      "table_md5": "b7f5db5d8a6148cb8bab0a8501c135af",
+      "columns": [
+        "cart_item_id",
+        "cart_id",
+        "product_id",
+        "quantity",
+        "unit"
+      ],
+      "pk_columns": [
+        "cart_item_id"
+      ]
+    },
+    "carts": {
+      "row_count": 1,
+      "table_md5": "53b7a6d6bc598c3f502313ae54979bcb",
+      "columns": [
+        "cart_id",
+        "retailer_id",
+        "created_at",
+        "updated_at"
+      ],
+      "pk_columns": [
+        "cart_id"
+      ]
+    },
+    "categories": {
+      "row_count": 3,
+      "table_md5": "084292fdc130cd0dc39c302b44b1f881",
+      "columns": [
+        "category_id",
+        "name",
+        "description",
+        "created_at",
+        "category_unit"
+      ],
+      "pk_columns": [
+        "category_id"
+      ]
+    },
+    "chapa_transactions": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "chapa_id",
+        "sale_id",
+        "tx_ref",
+        "amount",
+        "currency",
+        "status",
+        "checkout_url",
+        "verified_at",
+        "raw_response",
+        "created_at"
+      ],
+      "pk_columns": [
+        "chapa_id"
+      ]
+    },
+    "damage_reports": {
+      "row_count": 1,
+      "table_md5": "54e6c7371b073aa860f44a6c01afb95b",
+      "columns": [
+        "damage_id",
+        "batch_id",
+        "product_id",
+        "quantity",
+        "reason",
+        "status",
+        "reported_by",
+        "approved_by",
+        "approved_at",
+        "created_at"
+      ],
+      "pk_columns": [
+        "damage_id"
+      ]
+    },
+    "deliveries": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "delivery_id",
+        "sale_id",
+        "driver_id",
+        "status",
+        "delivered_at",
+        "notes",
+        "created_at",
+        "updated_at"
+      ],
+      "pk_columns": [
+        "delivery_id"
+      ]
+    },
+    "delivery_rates": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "rate_id",
+        "category_id",
+        "zone",
+        "fee_per_order",
+        "fee_per_crate",
+        "created_at",
+        "updated_at",
+        "fee_per_unit"
+      ],
+      "pk_columns": [
+        "rate_id"
+      ]
+    },
+    "expenses": {
+      "row_count": 1,
+      "table_md5": "90f044804f0d1e27b7850f6a1248c5a0",
+      "columns": [
+        "expense_id",
+        "description",
+        "amount",
+        "category",
+        "recorded_by",
+        "expense_date",
+        "created_at",
+        "status",
+        "payment_method",
+        "reference",
+        "reason",
+        "voided_at",
+        "voided_by",
+        "void_reason"
+      ],
+      "pk_columns": [
+        "expense_id"
+      ]
+    },
+    "expiry_notifications": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "notification_id",
+        "batch_id",
+        "product_id",
+        "threshold_days",
+        "sent_at",
+        "delivery_status",
+        "error_message",
+        "created_at"
+      ],
+      "pk_columns": [
+        "notification_id"
+      ]
+    },
+    "monthly_snapshots": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "snapshot_id",
+        "month",
+        "revenue",
+        "cost_of_goods",
+        "gross_profit",
+        "expenses",
+        "damage_loss",
+        "net_profit",
+        "cash_in",
+        "cash_out",
+        "cash_flow",
+        "inventory_value",
+        "closed_by",
+        "created_at"
+      ],
+      "pk_columns": [
+        "snapshot_id"
+      ]
+    },
+    "owner_withdrawals": {
+      "row_count": 1,
+      "table_md5": "05aaad9703d91f6dcb7a1262626d7d7e",
+      "columns": [
+        "withdrawal_id",
+        "amount",
+        "reason",
+        "withdrawn_by",
+        "withdrawal_date",
+        "created_at"
+      ],
+      "pk_columns": [
+        "withdrawal_id"
+      ]
+    },
+    "payments": {
+      "row_count": 1,
+      "table_md5": "baa2a1f64b877e3819eb3cd008099e58",
+      "columns": [
+        "payment_id",
+        "sale_id",
+        "retailer_id",
+        "amount",
+        "method",
+        "reference",
+        "received_by",
+        "created_at"
+      ],
+      "pk_columns": [
+        "payment_id"
+      ]
+    },
+    "product_price_history": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "history_id",
+        "product_id",
+        "old_price",
+        "new_price",
+        "changed_by",
+        "changed_at"
+      ],
+      "pk_columns": [
+        "history_id"
+      ]
+    },
+    "products": {
+      "row_count": 9,
+      "table_md5": "c8f60c017de869f8a43b39f5b4c1d4a7",
+      "columns": [
+        "product_id",
+        "category_id",
+        "brand_id",
+        "name",
+        "size",
+        "container",
+        "unit_price",
+        "reorder_level",
+        "is_active",
+        "created_at",
+        "updated_at",
+        "category",
+        "brand",
+        "sizes",
+        "price",
+        "image_url",
+        "description",
+        "active",
+        "created_by"
+      ],
+      "pk_columns": [
+        "product_id"
+      ]
+    },
+    "purchase_items": {
+      "row_count": 4,
+      "table_md5": "57f3891e13a4a8e5293d30a56e872672",
+      "columns": [
+        "item_id",
+        "purchase_id",
+        "product_id",
+        "quantity",
+        "unit_cost",
+        "expiry_date",
+        "created_at",
+        "purchase_unit"
+      ],
+      "pk_columns": [
+        "item_id"
+      ]
+    },
+    "purchase_payments": {
+      "row_count": 4,
+      "table_md5": "3a49ffe5fa7075f20caf885a48aac6e1",
+      "columns": [
+        "payment_id",
+        "purchase_id",
+        "amount",
+        "method",
+        "reference",
+        "paid_at",
+        "recorded_by"
+      ],
+      "pk_columns": [
+        "payment_id"
+      ]
+    },
+    "purchases": {
+      "row_count": 4,
+      "table_md5": "8d7a5e63f17b7a0bd7390fd9d704c437",
+      "columns": [
+        "purchase_id",
+        "supplier_id",
+        "purchased_by",
+        "total_cost",
+        "status",
+        "void_reason",
+        "voided_by",
+        "voided_at",
+        "notes",
+        "created_at",
+        "amount_paid",
+        "payment_status",
+        "supplier_phone"
+      ],
+      "pk_columns": [
+        "purchase_id"
+      ]
+    },
+    "quick_purchases": {
+      "row_count": 5,
+      "table_md5": "7c201cdb33ae2bc5fb8b1a1d8d100412",
+      "columns": [
+        "quick_purchase_id",
+        "category",
+        "brand",
+        "product",
+        "size",
+        "quantity_crate",
+        "price",
+        "total",
+        "supplier_name",
+        "supplier_invoice_no",
+        "created_by",
+        "created_at",
+        "amount_paid",
+        "payment_status",
+        "supplier_phone"
+      ],
+      "pk_columns": [
+        "quick_purchase_id"
+      ]
+    },
+    "quick_sales": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "quick_sale_id",
+        "category",
+        "brand",
+        "product",
+        "size",
+        "quantity_crate",
+        "price",
+        "total",
+        "delivery_cost",
+        "shop_paid_delivery",
+        "grand_total",
+        "customer_name",
+        "customer_phone",
+        "retailer_id",
+        "created_by",
+        "created_at",
+        "amount_paid",
+        "payment_status"
+      ],
+      "pk_columns": [
+        "quick_sale_id"
+      ]
+    },
+    "retailers": {
+      "row_count": 3,
+      "table_md5": "785ba55a066d0e7fd57b984686eaa3b0",
+      "columns": [
+        "retailer_id",
+        "user_id",
+        "business_name",
+        "phone",
+        "address",
+        "zone",
+        "is_approved",
+        "credit_limit",
+        "approved_by",
+        "approved_at",
+        "created_at",
+        "updated_at",
+        "is_active"
+      ],
+      "pk_columns": [
+        "retailer_id"
+      ]
+    },
+    "reviews": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "review_id",
+        "sale_id",
+        "product_id",
+        "retailer_id",
+        "rating",
+        "comment",
+        "created_at"
+      ],
+      "pk_columns": [
+        "review_id"
+      ]
+    },
+    "sale_allocations": {
+      "row_count": 1,
+      "table_md5": "574b688713b41730dc72fe4b933a2581",
+      "columns": [
+        "allocation_id",
+        "sale_item_id",
+        "batch_id",
+        "product_id",
+        "quantity",
+        "unit_cost",
+        "created_at"
+      ],
+      "pk_columns": [
+        "allocation_id"
+      ]
+    },
+    "sale_items": {
+      "row_count": 1,
+      "table_md5": "49fa6364ead33ab91d854ed350209b46",
+      "columns": [
+        "item_id",
+        "sale_id",
+        "product_id",
+        "quantity",
+        "unit_price",
+        "line_total",
+        "created_at",
+        "sale_unit"
+      ],
+      "pk_columns": [
+        "item_id"
+      ]
+    },
+    "sale_payments": {
+      "row_count": 1,
+      "table_md5": "c7dbb1072d50279d1c748e42eceae535",
+      "columns": [
+        "payment_id",
+        "sale_id",
+        "amount",
+        "method",
+        "reference",
+        "paid_at",
+        "recorded_by"
+      ],
+      "pk_columns": [
+        "payment_id"
+      ]
+    },
+    "sales": {
+      "row_count": 1,
+      "table_md5": "1a6744155bc00976715832c19fb9baec",
+      "columns": [
+        "sale_id",
+        "retailer_id",
+        "sold_by",
+        "subtotal",
+        "delivery_fee",
+        "total",
+        "delivery_type",
+        "delivery_zone",
+        "status",
+        "void_reason",
+        "voided_by",
+        "voided_at",
+        "notes",
+        "created_at",
+        "amount_paid",
+        "payment_status"
+      ],
+      "pk_columns": [
+        "sale_id"
+      ]
+    },
+    "stock_batches": {
+      "row_count": 4,
+      "table_md5": "1be9bba770aeb2f93a8e073f47c942d5",
+      "columns": [
+        "batch_id",
+        "purchase_item_id",
+        "product_id",
+        "quantity_received",
+        "quantity_on_hand",
+        "unit_cost",
+        "expiry_date",
+        "created_at",
+        "stock_unit"
+      ],
+      "pk_columns": [
+        "batch_id"
+      ]
+    },
+    "stock_movements": {
+      "row_count": 5,
+      "table_md5": "9d1614f1fb0b72f7a7912301f3190f81",
+      "columns": [
+        "movement_id",
+        "batch_id",
+        "product_id",
+        "movement_type",
+        "quantity",
+        "reference_id",
+        "reference_type",
+        "created_by",
+        "created_at",
+        "unit"
+      ],
+      "pk_columns": [
+        "movement_id"
+      ]
+    },
+    "stock_reservations": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "reservation_id",
+        "product_id",
+        "quantity",
+        "retailer_id",
+        "sale_id",
+        "expires_at",
+        "status",
+        "created_at",
+        "unit"
+      ],
+      "pk_columns": [
+        "reservation_id"
+      ]
+    },
+    "supplier_categories": {
+      "row_count": 0,
+      "table_md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "columns": [
+        "supplier_id",
+        "category_id"
+      ],
+      "pk_columns": [
+        "supplier_id",
+        "category_id"
+      ]
+    },
+    "supplier_payments": {
+      "row_count": 4,
+      "table_md5": "d8d96aabe9786f13084b9c91dc0212a7",
+      "columns": [
+        "payment_id",
+        "supplier_id",
+        "purchase_id",
+        "amount",
+        "method",
+        "reference",
+        "paid_by",
+        "created_at"
+      ],
+      "pk_columns": [
+        "payment_id"
+      ]
+    },
+    "suppliers": {
+      "row_count": 3,
+      "table_md5": "5943c38ed1fa8d2970789914bd23a6b8",
+      "columns": [
+        "supplier_id",
+        "name",
+        "phone",
+        "email",
+        "address",
+        "is_active",
+        "created_at",
+        "updated_at"
+      ],
+      "pk_columns": [
+        "supplier_id"
+      ]
+    },
+    "users": {
+      "row_count": 2,
+      "table_md5": "9370ab231bcd891a84b343dfb743c295",
+      "columns": [
+        "user_id",
+        "username",
+        "email",
+        "password",
+        "full_name",
+        "role",
+        "created_at",
+        "phone",
+        "is_active"
+      ],
+      "pk_columns": [
+        "user_id"
+      ]
+    }
+  }
+}

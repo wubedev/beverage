@@ -3,8 +3,9 @@ node_modules/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.production.example
 
 # Build output
 dist/
@@ -13,20 +14,54 @@ build/
 # Certificates
 *.pem
 
-# Backups
+# Backups (outside version control)
 backups/
+*.dump
+*.zip
+
+# Local DB schema/data exports & one-off audit/inspection scripts (keep on disk, exclude from Git)
+wube_schema_only.sql
+backend/schema_wube_db.sql
+backend/ADMIN_DATABASE_SETUP.sql
+backend/test_migration_021.sql
+backend/test_database_enforcement.sql
+test_schema.sql
+test_data.sql
+verify_before_migration.sql
+backend/scripts/audit_*.js
+backend/scripts/check_*.js
+backend/scripts/compare_*.js
+backend/scripts/execute_*.js
+backend/scripts/inspect_*.js
+backend/scripts/test_*.js
+backend/scripts/verify_*.js
+backend/scripts/verify-*.js
+backend/scripts/apply_*.js
+backend/scripts/e2e_*.js
+backend/scripts/gather_*.js
+backend/scripts/pre_migration_*.js
+backend/scripts/reconcile_*.js
+backend/scripts/reverse_*.js
+backend/scripts/run_*.js
 
 # OS files
 .DS_Store
 Thumbs.db
 
-# IDE
+# IDE & Legacy Specs
 .vscode/
 .idea/
+.kiro/
 
-# Logs
+# Temporary Logs, Scratch & Backup Copies
 *.log
 npm-debug.log*
+backend_error.txt
+backend_log.txt
+scratch/
+*.bak
+*.backup
+*.before-*
 
 # Coverage
 coverage/

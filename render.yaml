@@ -1,0 +1,75 @@
+# BeveraFlow (Wube Beverage) — Render Cloud Deployment Blueprint
+# IMPORTANT: Do NOT connect Render to local wube_db or wube_db_test.
+# Render provisions an isolated Managed PostgreSQL instance (beveraflow-db).
+# Enable "Auto-Deploy: After CI Checks Pass" in Render Dashboard for main.
+
+databases:
+  - name: beveraflow-db
+    databaseName: beveraflow_prod
+    user: beveraflow_user
+    plan: starter # Persistent paid plan recommended for business production (not free tier)
+    postgresMajorVersion: '16'
+
+services:
+  - type: web
+    name: beveraflow-api
+    runtime: node
+    plan: starter
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '5670'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: beveraflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENABLE_PUBLIC_EMAIL_PASSWORD_RECOVERY
+        value: 'false'
+      - key: CHAPA_MODE
+        value: test
+      - key: CHAPA_BASE_URL
+        value: https://api.chapa.global
+      # Set manually in Render Dashboard before going live (never store secrets in Git):
+      - key: FRONTEND_ORIGIN
+        sync: false # e.g. https://beveraflow-web.onrender.com
+      - key: APP_BASE_URL
+        sync: false # e.g. https://beveraflow-web.onrender.com
+      - key: BACKEND_URL
+        sync: false # e.g. https://beveraflow-api.onrender.com
+      # Optional integrations (disabled unless explicitly configured by owner):
+      - key: CHAPA_SECRET_KEY
+        sync: false
+      - key: CHAPA_WEBHOOK_SECRET
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: beveraflow-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # Set to https://<your-beveraflow-api-domain>/api in Render Dashboard before deploy:
+      - key: VITE_API_URL
+        sync: false

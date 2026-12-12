@@ -1,0 +1,152 @@
+name: BeveraFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-ci:
+    name: Frontend Lint, Tests & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Run frontend ESLint
+        run: npm --prefix frontend run lint
+
+      - name: Run frontend unit & i18n parity tests
+        run: node --test frontend/src/utils/*.test.mjs
+
+      - name: Build production frontend bundle
+        env:
+          VITE_API_URL: /api
+        run: npm --prefix frontend run build
+
+  backend-ci:
+    name: Backend Lint & 29-Suite PostgreSQL Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wube_status_clone
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_ephemeral_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d wube_status_clone"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      NODE_ENV: test
+      DATABASE_URL_TEST: postgresql://ci_user:ci_ephemeral_password@127.0.0.1:5432/wube_status_clone
+      DATABASE_URL: postgresql://ci_user:ci_ephemeral_password@127.0.0.1:5432/wube_status_clone
+      JWT_SECRET: ci-only-ephemeral-jwt-secret-not-for-production-use-32chars
+      FRONTEND_ORIGIN: http://localhost:5174
+      APP_BASE_URL: http://localhost:5174
+      BACKEND_URL: http://localhost:5670
+      ENABLE_PUBLIC_EMAIL_PASSWORD_RECOVERY: 'false'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: ci_user
+      PGPASSWORD: ci_ephemeral_password
+      PGDATABASE: wube_status_clone
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm --prefix backend ci
+
+      - name: Run backend ESLint & syntax checks
+        run: npm --prefix backend run lint
+
+      - name: Install PostgreSQL client tools
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Migrate & seed ephemeral CI database (wube_status_clone)
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const { execFileSync } = require('child_process');
+          const { Client } = require('./backend/node_modules/pg');
+          const bcrypt = require('./backend/node_modules/bcrypt');
+
+          const migDir = 'backend/db/migrations_final';
+          const allFiles = fs.readdirSync(migDir).filter(f => f.endsWith('.sql')).sort();
+          const pre032 = allFiles.filter(f => parseInt(f.slice(0, 3), 10) < 32);
+          const from032 = allFiles.filter(f => parseInt(f.slice(0, 3), 10) >= 32);
+          const migEnv = { ...process.env, PGOPTIONS: '-c app.allow_migration=true -c lock_timeout=5000 -c statement_timeout=60000' };
+
+          for (const f of pre032) {
+            execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-f', path.join(migDir, f)], { env: migEnv, stdio: 'inherit' });
+          }
+
+          (async () => {
+            const c = new Client({ connectionString: process.env.DATABASE_URL_TEST });
+            await c.connect();
+            const admHash = await bcrypt.hash('admin123', 10);
+            await c.query(`UPDATE users SET password = $1, is_active = true WHERE email = 'admin@wube.com'`, [admHash]);
+            await c.query(`INSERT INTO categories (name, category_unit) VALUES ('Water', 'Dozen'), ('Soft Drinks', 'Crate'), ('Juice', 'Dozen') ON CONFLICT (name) DO NOTHING`);
+            const { rows: [sdCat] } = await c.query(`SELECT category_id FROM categories WHERE name = 'Soft Drinks' LIMIT 1`);
+            let { rows: [sdBrand] } = await c.query(`SELECT brand_id FROM brands WHERE category_id = $1 LIMIT 1`, [sdCat.category_id]);
+            if (!sdBrand) {
+              const b = await c.query(`INSERT INTO brands (name, category_id) VALUES ('CI Pepsi', $1) RETURNING brand_id`, [sdCat.category_id]);
+              sdBrand = b.rows[0];
+            }
+            await c.query(`INSERT INTO retailers (business_name, phone, is_approved, is_active) SELECT 'Walk-in Customer', '0900000000', true, true WHERE NOT EXISTS (SELECT 1 FROM retailers WHERE business_name = 'Walk-in Customer')`);
+            const { rows: [sup] } = await c.query(`INSERT INTO suppliers (name, phone) VALUES ('CI Baseline Supplier', '0910000001') ON CONFLICT (name) DO UPDATE SET phone = EXCLUDED.phone RETURNING supplier_id`);
+            const { rows: [prod] } = await c.query(`INSERT INTO products (name, category_id, brand_id, container, unit_price, is_active, active) VALUES ('CI Pepsi Crate', $1, $2, 'pet', 500.00, true, true) RETURNING product_id`, [sdCat.category_id, sdBrand.brand_id]);
+            const { rows: [pur] } = await c.query(`INSERT INTO purchases (supplier_id, purchased_by, total_cost) VALUES ($1, 1, 10000.00) RETURNING purchase_id`, [sup.supplier_id]);
+            const { rows: [pi] } = await c.query(`INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_cost, expiry_date, purchase_unit) VALUES ($1, $2, 20, 400.00, CURRENT_DATE + INTERVAL '365 days', 'Crate') RETURNING item_id`, [pur.purchase_id, prod.product_id]);
+            await c.query(`INSERT INTO stock_batches (purchase_item_id, product_id, quantity_received, quantity_on_hand, unit_cost, expiry_date, stock_unit) VALUES ($1, $2, 20, 20, 400.00, CURRENT_DATE + INTERVAL '365 days', 'Crate')`, [pi.item_id, prod.product_id]);
+            await c.end();
+
+            for (const f of from032) {
+              execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-f', path.join(migDir, f)], { env: migEnv, stdio: 'inherit' });
+            }
+          })().catch(err => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Run all 29 backend test suites
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const { execSync } = require('child_process');
+          const root = path.join('backend', 'tests');
+          const suites = [
+            ...fs.readdirSync(root).filter(f => f.endsWith('.test.js')).sort().map(f => 'tests/' + f),
+            ...fs.readdirSync(path.join(root, 'integration')).filter(f => f.endsWith('.test.js')).sort().map(f => 'tests/integration/' + f)
+          ];
+          for (const s of suites) {
+            console.log('=== Running ' + s + ' ===');
+            execSync('node --test --test-concurrency=1 ' + s, { cwd: 'backend', stdio: 'inherit', env: process.env });
+          }
+          EOF

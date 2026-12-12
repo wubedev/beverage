@@ -6,7 +6,7 @@ const c = require('../controllers/payment.controller');
 
 const router = Router();
 
-router.get('/', authenticate, c.listPayments);
+router.get('/', authenticate, authorize('admin', 'manager', 'staff'), c.listPayments);
 router.post('/', authenticate, authorize('admin', 'manager', 'staff'), c.createPayment);
 
 module.exports = router;

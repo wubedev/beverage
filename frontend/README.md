@@ -1,6 +1,6 @@
-# Wube Beverage — Frontend
+# BeveraFlow — Frontend
 
-React + Vite + Tailwind CSS frontend for the Wube Beverage distribution system.
+React + Vite + Tailwind CSS frontend for BeveraFlow — Smarter Beverage Distribution.
 
 ## Setup
 

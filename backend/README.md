@@ -11,8 +11,8 @@ Express API server for the Wube Beverage distribution system.
 2. **Set database credentials in `.env`:**
    ```env
    PORT=5670
-   DATABASE_URL=postgresql://wube_user:wube123@localhost:5432/wube_db
-   DATABASE_URL_TEST=postgresql://wube_user:wube123@localhost:5432/wube_db_test
+   DATABASE_URL=postgresql://<db_user>:<db_password>@localhost:5432/wube_db
+   DATABASE_URL_TEST=postgresql://<db_user>:<db_password>@localhost:5432/wube_db_test
    JWT_SECRET=your-secure-secret-key
    FRONTEND_ORIGIN=http://localhost:5174
    ```

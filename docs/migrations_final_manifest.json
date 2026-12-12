@@ -1,0 +1,230 @@
+{
+  "generated_at": "2026-12-12T06:36:48.607Z",
+  "rehearsal_verified_at": "2026-12-12T06:01:58.393Z",
+  "any_changed_after_rehearsal": false,
+  "migration_count": 37,
+  "files": [
+    {
+      "file": "001_users_and_audit.sql",
+      "sha256": "b83c6572f3a0cf539ae9fa86b7ca4ed499d7c704a8149eef4c0f7d4ed2e07c35",
+      "bytes": 2992,
+      "mtime_utc": "2026-12-11T21:06:03.281Z"
+    },
+    {
+      "file": "002_core_schema.sql",
+      "sha256": "8a5f9d6bfaf9a6c86a1134c33c89d7c2f9bb9f497828679bcd0ba1a04c1e6290",
+      "bytes": 22209,
+      "mtime_utc": "2026-12-11T21:06:03.283Z"
+    },
+    {
+      "file": "003_views.sql",
+      "sha256": "8d9e3f0d3809fbc9b1e972dc3c6a2e1eacb3f5ab09282936a25d7c424fb53b30",
+      "bytes": 16615,
+      "mtime_utc": "2026-12-11T21:06:03.285Z"
+    },
+    {
+      "file": "004_functions.sql",
+      "sha256": "63de8f406f38a8c88406cf33cb9c025ef6861fae887801d387ea25b6fa086955",
+      "bytes": 14378,
+      "mtime_utc": "2026-12-11T21:06:03.288Z"
+    },
+    {
+      "file": "005_quick_transactions.sql",
+      "sha256": "9cf31504baba01960ac9d323d00ce185e9594ec8a9ca5d7fb7b8a13bb337ced1",
+      "bytes": 3309,
+      "mtime_utc": "2026-12-11T21:06:03.290Z"
+    },
+    {
+      "file": "006_delivery_cost.sql",
+      "sha256": "b3ec9a1b594153b16122fe78c87fc6f4a950e13212d9d81da1989d26ff8278aa",
+      "bytes": 915,
+      "mtime_utc": "2026-12-11T21:06:03.292Z"
+    },
+    {
+      "file": "007_size_optional.sql",
+      "sha256": "0afe0efee66f0af3370196ef0d45ee0b1dcb86622ee062e172d2fbbf3f3083da",
+      "bytes": 1117,
+      "mtime_utc": "2026-12-11T21:06:03.293Z"
+    },
+    {
+      "file": "008_products.sql",
+      "sha256": "45fe335c2c5498b9a0a3cf7c85238441dac5668260c04212cf3e876028f6c428",
+      "bytes": 5783,
+      "mtime_utc": "2026-12-11T21:06:03.294Z"
+    },
+    {
+      "file": "009_partial_payments.sql",
+      "sha256": "c698271e7487a00ffc937299ad18bd49396aab6791b5c9bad15b4da3018e82e0",
+      "bytes": 5898,
+      "mtime_utc": "2026-12-11T21:06:03.296Z"
+    },
+    {
+      "file": "010_normalize_catalogue.sql",
+      "sha256": "f0b76f39c51ab0b41948eb8318b210d1125a49b3c572ce8333dd216f5dc5e26d",
+      "bytes": 17206,
+      "mtime_utc": "2026-12-11T21:06:03.296Z"
+    },
+    {
+      "file": "011_supplier_phone_unique.sql",
+      "sha256": "ec8d876a517999f1178b0cd6dc6825af4ff828b85bb76d34188e3cc1eed1c407",
+      "bytes": 1560,
+      "mtime_utc": "2026-12-11T21:06:03.298Z"
+    },
+    {
+      "file": "012_db_functions.sql",
+      "sha256": "f950806a7e241cae013dc5430d8b120d71ee4014750f97e1bb6fd19ff7eaefda",
+      "bytes": 17094,
+      "mtime_utc": "2026-12-11T21:06:03.299Z"
+    },
+    {
+      "file": "014_fix_fefo_expired_stock_clean.sql",
+      "sha256": "ed915260a8eb267e4cafc6408bea20a7dae87d6b93ea502a20f46a1314cc20ae",
+      "bytes": 1547,
+      "mtime_utc": "2026-12-11T21:06:03.302Z"
+    },
+    {
+      "file": "015_fix_inactive_product_protection.sql",
+      "sha256": "ebcf5c9ae5d0e41c11793c5f6637bb88078001de5bb2109227666637e03f5966",
+      "bytes": 8237,
+      "mtime_utc": "2026-12-11T21:06:03.303Z"
+    },
+    {
+      "file": "016_enforce_catalogue_constraints.sql",
+      "sha256": "5d68395102179db9d9d2c867a7c4393c751907e8e42ed6643e78feaf1cc9deca",
+      "bytes": 5129,
+      "mtime_utc": "2026-12-11T21:06:03.305Z"
+    },
+    {
+      "file": "017_add_image_to_pos_catalog.sql",
+      "sha256": "2c12424c05d36f353f3dfefb71efed29fd6b5f7218bcebbc62b6d340fb1fdd34",
+      "bytes": 979,
+      "mtime_utc": "2026-12-11T21:06:03.307Z"
+    },
+    {
+      "file": "022_purchase_unit_column.sql",
+      "sha256": "b96bf7e5eb62e490a8d3af862032bcb5c80fbf96f2ed4e34a70e063c832383a7",
+      "bytes": 311,
+      "mtime_utc": "2026-12-11T21:06:03.309Z"
+    },
+    {
+      "file": "025_category_unit_architecture.sql",
+      "sha256": "ab45cc945a05fad26e722f388a3c4775c552103abff47016a4d8312cdbc6bcce",
+      "bytes": 14113,
+      "mtime_utc": "2026-12-11T21:06:03.310Z"
+    },
+    {
+      "file": "026_retailer_activation_status.sql",
+      "sha256": "2b5381ae6868167feaedf229161cc5edd3430579d9ba068d98a707a9ef22a24b",
+      "bytes": 7209,
+      "mtime_utc": "2026-12-11T21:06:03.311Z"
+    },
+    {
+      "file": "027_expiry_notifications.sql",
+      "sha256": "f821dc914959a26ccbe4ee8a6b82462915040addf7942a0b5c189dd6e79d048d",
+      "bytes": 1170,
+      "mtime_utc": "2026-12-11T21:06:03.312Z"
+    },
+    {
+      "file": "028_expense_void_and_methods.sql",
+      "sha256": "38157f009321d19e031564ca32eee7c748930beb3c9d12e3629ff57e33e7250e",
+      "bytes": 8004,
+      "mtime_utc": "2026-12-11T21:06:03.313Z"
+    },
+    {
+      "file": "029_damage_management.sql",
+      "sha256": "e2524c6fd2615081b2c9ff8111c6f8d35d059ea48b41470e82414ce8cc9ae0a0",
+      "bytes": 7479,
+      "mtime_utc": "2026-12-12T05:35:05.710Z"
+    },
+    {
+      "file": "030_online_ordering_enhancements.sql",
+      "sha256": "36bf23b57352f8a125fd55b202743fdce9a314a07f1f1d90b1eb107fdfc4879b",
+      "bytes": 10263,
+      "mtime_utc": "2026-12-11T21:06:03.316Z"
+    },
+    {
+      "file": "031_customer_address_coords.sql",
+      "sha256": "76b36b8822c52fbc770c59434b3d75ac070c55e1c7be58fa5f7841821b0249af",
+      "bytes": 607,
+      "mtime_utc": "2026-12-11T21:06:03.318Z"
+    },
+    {
+      "file": "032_extensible_catalogue_management.sql",
+      "sha256": "59246d177dca34741528f701614672d7cfec3d8592d3f1658fc17e0c26956d7b",
+      "bytes": 1686,
+      "mtime_utc": "2026-12-11T21:06:03.320Z"
+    },
+    {
+      "file": "033_pre_gemini_financial_and_integrity_fixes.sql",
+      "sha256": "195ca774d02b74ef9d1f26ccd3ebe4c4e193b1d9fb5f68b6ace95f56ce033af1",
+      "bytes": 17627,
+      "mtime_utc": "2026-12-11T21:07:04.763Z"
+    },
+    {
+      "file": "035_qebele_delivery_rates.sql",
+      "sha256": "9c250e8e3697e9f5ab0e91333d5dce42dd306a864403693dc3955ed4ebbf4fdc",
+      "bytes": 2335,
+      "mtime_utc": "2026-12-11T21:06:24.978Z"
+    },
+    {
+      "file": "036_pre_deployment_financial_and_integrity_fixes.sql",
+      "sha256": "53ab2073cc8d12a71e6d19e89ec0654bc62a8a7bd7110f92706f08da1df29165",
+      "bytes": 20797,
+      "mtime_utc": "2026-12-11T21:06:24.981Z"
+    },
+    {
+      "file": "037_fix_create_sale_with_payment_unit.sql",
+      "sha256": "5c0b227af5fc0dd5d04d4a0d0528dc6848cfdf1855a4ca626648b781e1a3c090",
+      "bytes": 7120,
+      "mtime_utc": "2026-12-11T21:06:03.326Z"
+    },
+    {
+      "file": "038_financial_cash_and_order_corrections.sql",
+      "sha256": "ee3b0d1faf4ac6f740ddb5e1efcbbbf01a3717e5d5ea6dcb86867b7b0efc6caa",
+      "bytes": 15955,
+      "mtime_utc": "2026-12-11T21:06:24.985Z"
+    },
+    {
+      "file": "039_delivery_transport_drivers_and_confirmations.sql",
+      "sha256": "b2908c6f5482bc3a6d1f6997f11c2c27d8498af51dbc1fbea63db47ebdf82319",
+      "bytes": 4251,
+      "mtime_utc": "2026-12-11T21:06:24.986Z"
+    },
+    {
+      "file": "040_order_requests_and_customer_updates.sql",
+      "sha256": "489eac38ee8796174ea2fcd8fe1ade693404d7e11b317e7ce36cf498ad4875f1",
+      "bytes": 4383,
+      "mtime_utc": "2026-12-11T21:06:24.988Z"
+    },
+    {
+      "file": "041_user_password_lifecycle.sql",
+      "sha256": "675d13108ffccafe0064ccfa0d6da4185021ef6150c89dcecf4b552b59fc4ee3",
+      "bytes": 1406,
+      "mtime_utc": "2026-12-11T21:06:24.989Z"
+    },
+    {
+      "file": "042_account_recovery_and_security.sql",
+      "sha256": "c3783a80ee43c8370d85d2d95c5a88c678be3fac2e17b5764c2f10988206c4eb",
+      "bytes": 2820,
+      "mtime_utc": "2026-12-11T21:06:24.990Z"
+    },
+    {
+      "file": "043_all_authenticated_user_ordering.sql",
+      "sha256": "db54b30dc3b76662a6771d26449ea1f7a0b88eedeae088db693f1c4eae82b116",
+      "bytes": 5312,
+      "mtime_utc": "2026-12-12T05:23:27.841Z"
+    },
+    {
+      "file": "044_reconcile_qebele_delivery_rates.sql",
+      "sha256": "50c711bf35588439a46b5b72f0ff4a03e56bf833054163ba03601e3995c5e852",
+      "bytes": 2633,
+      "mtime_utc": "2026-12-11T21:06:24.993Z"
+    },
+    {
+      "file": "045_order_lifecycle_returns_and_reservation_hardening.sql",
+      "sha256": "53c290ad96a990e45bf62a94835b1abe356fc9b9b9bf7d5728db518650f02e1e",
+      "bytes": 9767,
+      "mtime_utc": "2026-12-11T21:06:24.994Z"
+    }
+  ]
+}

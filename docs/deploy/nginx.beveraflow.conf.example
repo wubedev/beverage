@@ -1,0 +1,65 @@
+# BeveraFlow (Wube Beverage) — Nginx Production Reverse Proxy & SPA Hosting Example
+# Terminate TLS 1.2/1.3 here; Express API (PORT=5670) binds on 127.0.0.1 and does NOT serve frontend/dist/.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name app.your-domain.example;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name app.your-domain.example;
+
+    # TLS 1.2 / 1.3 Certificates (provision via Let's Encrypt / platform PKI)
+    ssl_certificate     /etc/letsencrypt/live/app.your-domain.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.your-domain.example/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+
+    # Transport & Frame Hardening
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Static Frontend Bundle (built via `npm --prefix frontend run build`)
+    root /var/www/beveraflow/frontend/dist;
+    index index.html;
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # React Router SPA Fallback
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Express API Reverse Proxy (`trust proxy = 1` enabled in backend/server.js)
+    location /api/ {
+        proxy_pass http://127.0.0.1:5670;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 2m;
+    }
+
+    # Backend Health Endpoint (mounted strictly at GET /health)
+    location = /health {
+        proxy_pass http://127.0.0.1:5670/health;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        access_log off;
+    }
+}

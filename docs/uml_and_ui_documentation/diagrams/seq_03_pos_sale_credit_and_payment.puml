@@ -1,0 +1,62 @@
+@startuml seq_03_pos_sale_credit_and_payment
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+
+title Sequence Diagram 3 - POS Checkout, Credit Validation & FEFO Allocation
+
+actor "Admin / Manager / Staff" as Cashier
+participant "POSPage" as FE
+participant "Sale Route &\nAuth Middleware" as MW
+participant "saleController" as Ctrl
+participant "saleService &\nstockAvailability" as Svc
+database "PostgreSQL\n(FEFO + Triggers)" as DB
+
+Cashier -> FE : Add cart items, select retailer (or Walk-in), fulfillment, payment amount
+Cashier -> FE : Click "Complete Sale & Deduct Stock"
+FE -> MW : POST /api/sales/checkout (Bearer JWT)
+MW -> DB : authenticate() -> verify JWT & active user
+MW -> MW : authorize('admin', 'manager', 'staff')
+MW -> Ctrl : checkout(req, res)
+Ctrl -> Ctrl : Zod validate checkoutSchema
+Ctrl -> Svc : checkout(payload, actorUser)
+
+Svc -> DB : BEGIN TRANSACTION
+Svc -> DB : Verify retailer exists & is_active
+Svc -> DB : lockAndCheckAvailability(): SELECT products FOR UPDATE, expireStaleReservations(), check physical_qty - reserved
+alt Product inactive or insufficient stock
+  Svc -> DB : ROLLBACK
+  Svc --> Ctrl : 422 Insufficient Stock / Inactive Product
+  Ctrl --> FE : 422 Error Banner
+else Stock available
+  Svc -> DB : INSERT INTO sales (pending) & sale_items (using DB unit_price)
+  opt delivery_type == 'owner_delivery'
+    Svc -> DB : Compute delivery_fee from active delivery_rates (422 if unconfigured)
+  end
+  alt DB total != shown_total
+    Svc -> DB : ROLLBACK
+    Svc --> FE : 409 PRICE_CHANGED
+  else Totals verified
+    alt credit = total - payment_amount > 0
+      alt authorize_credit == true
+        alt actorUser.role != 'admin'
+          Svc -> DB : ROLLBACK & return 403 FORBIDDEN
+        else Admin credit override
+          Svc -> DB : resolveOrCreateCreditRetailer() & audit AUTHORIZE_SALE_CREDIT
+        end
+      else Standard credit check
+        Svc -> DB : Reject Walk-in or unapproved retailer; SELECT retailers FOR UPDATE; verify current_debt + credit <= credit_limit
+      end
+    end
+    opt payment_amount > 0
+      Svc -> DB : INSERT INTO payments & sale_payments; UPDATE sales.amount_paid & payment_status
+    end
+    Svc -> DB : SELECT complete_sale(sale_id) -> fn_allocate_fefo() (lock non-expired batches ORDER BY expiry_date ASC FOR UPDATE, deduct stock_batches, insert sale_allocations & stock_movements)
+    Svc -> DB : INSERT INTO audit_log ('COMPLETE_SALE') & COMMIT
+    Ctrl --> FE : 201 Created { sale, items }
+    FE --> Cashier : Display "Receipt: Sale #ID" modal
+  end
+end
+
+@enduml

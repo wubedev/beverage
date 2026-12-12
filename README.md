@@ -1,93 +1,65 @@
-# Wube Beverage
+# BeveraFlow (Wube Beverage ERP)
 
-Complete beverage distribution management system for Ethiopian crate-based beverage distributors.
+Full-stack beverage distribution operations, inventory (FEFO batch tracking), POS, online ordering, delivery dispatch, and profitability analysis platform.
 
-## Features
+## Architecture & Tech Stack
 
-- **Catalogue & Pricing**: Category, brand, product management with price history tracking; strict DB-enforced prices (cashiers cannot override).
-- **Purchases & Suppliers**: Supplier debt tracking, purchase orders with item expiry dates, immutable purchase batches.
-- **Stock Management & FEFO**: Stock tracking by product and batch, First-Expired First-Out (FEFO) allocation on sales, damage reporting with approval workflow.
-- **Point of Sale (POS)**: POS checkout flow with real-time stock allocation, delivery fee calculations as revenue, credit limits for approved retailers.
-- **Financial Tracking**: Separate business expenses from owner withdrawals (withdrawals do not affect net profit), monthly P&L, cash flow, and balance sheet reports.
-- **Online Store**: Ordering portal for approved retailers, cart management, delivery dispatch, and post-delivery review system.
-- **Chapa Payment**: Integration for digital payments (test mode placeholders with idempotent callbacks).
-- **AI Assistant**: Fixed 8-tool read-only querying interface (P&L, stock, expiring, debt, top products, cash flow, balance, KPIs) with rule-based fallback.
+- **Frontend:** React 18, Vite 5, Tailwind CSS, React Router 7, Recharts, i18next (English & Amharic + Light/Dark themes)
+- **Backend:** Node.js, Express 4, PostgreSQL (`pg`), JWT (`HS256`), bcrypt 6, Zod 4, Decimal.js, Helmet
+- **CI / Hosting Blueprint:** GitHub Actions (`.github/workflows/ci.yml`) + Render (`render.yaml`: Static Site + Node Web Service + Managed PostgreSQL)
 
-## Quick Setup (Under 10 Steps)
+---
 
-1. **Clone & enter project directory:**
+## Local Development Setup
+
+1. **Clone repository:**
    ```bash
-   git clone <repo-url> wube
-   cd wube
+   git clone https://github.com/wubedev/beverage.git
+   cd beverage
    ```
 
 2. **Configure backend environment (`backend/.env`):**
-   ```env
-   PORT=5670
-   DATABASE_URL=postgresql://wube_user:wube123@localhost:5432/wube_db
-   DATABASE_URL_TEST=postgresql://wube_user:wube123@localhost:5432/wube_db_test
-   JWT_SECRET=your-secure-jwt-secret
-   FRONTEND_ORIGIN=http://localhost:5174
-   ```
+   Copy [backend/.env.example](file:///c:/Users/HP/Downloads/wube/backend/.env.example) to `backend/.env` and provide local PostgreSQL credentials (`wube_db` / disposable test DB) and a random `JWT_SECRET`. Never commit `.env` files.
 
-3. **Install backend dependencies:**
+3. **Install dependencies:**
    ```bash
-   cd backend
-   npm install
+   npm --prefix backend ci
+   npm --prefix frontend ci
    ```
 
-4. **Run database migrations:**
+4. **Start backend (`0.0.0.0:5670`) and frontend (`localhost:5174`):**
    ```bash
-   node scripts/migrate.js
+   npm --prefix backend start
+   npm --prefix frontend run dev
    ```
 
-5. **Create initial admin user:**
-   ```bash
-   node scripts/create-admin.js
-   ```
+---
 
-6. **Start backend API server (port 5670):**
-   ```bash
-   npm start
-   ```
+## Automated Verification & CI
 
-7. **Configure frontend environment (`frontend/.env`):**
-   ```env
-   VITE_API_URL=http://localhost:5670/api
-   ```
-
-8. **Install frontend dependencies & start dev server (port 5174):**
-   ```bash
-   cd ../frontend
-   npm install
-   npm run dev
-   ```
-
-9. **Open the application:**
-   Navigate to `http://localhost:5174` in your browser. Log in with your admin credentials.
-
-## Running Tests
-
-- **All Phase Gates (Phases 3–10):**
+- **Backend tests (against isolated disposable PostgreSQL enforced by `testDbGuard.js`):**
   ```bash
-  cd backend
-  node ../scratch/test-phases.js
-  node ../scratch/test-phases-8-10.js
+  node --test --test-concurrency=1 backend/tests/*.test.js backend/tests/integration/*.test.js
   ```
-- **Golden Month Test (Section 10 Verification):**
+- **Frontend unit & i18n parity tests:**
   ```bash
-  cd backend
-  node tests/golden-month.test.js
+  node --test frontend/src/utils/*.test.mjs
   ```
-- **Database Rules Test (68 checks):**
+- **Lint & production build:**
   ```bash
-  cd backend
-  psql -U wube_user -d wube_db_test -f db/tests/test_rules.sql
+  npm --prefix backend run lint
+  npm --prefix frontend run lint
+  npm --prefix frontend run build
   ```
 
-## Tech Stack & Architecture
+---
 
-- **Backend:** Node.js, Express, PostgreSQL (`pg`), JWT, bcrypt, Zod, Decimal.js.
-- **Frontend:** React 18, Vite, Tailwind CSS, React Router v6, Recharts.
-- **Ports:** Backend on `5670`, Frontend on `5174`.
-- **Currency:** Ethiopian Birr (ETB), `NUMERIC(14,2)` precision.
+## Documentation Index
+
+- Cloud Deployment Guide: [docs/RENDER_CLOUD_DEPLOYMENT_GUIDE.md](file:///c:/Users/HP/Downloads/wube/docs/RENDER_CLOUD_DEPLOYMENT_GUIDE.md)
+- Render Blueprint: [render.yaml](file:///c:/Users/HP/Downloads/wube/render.yaml)
+- Production Env Template: [backend/.env.production.example](file:///c:/Users/HP/Downloads/wube/backend/.env.production.example)
+- Hosting & Operations Runbook: [docs/WUBE_DEPLOYMENT_RUNBOOK.md](file:///c:/Users/HP/Downloads/wube/docs/WUBE_DEPLOYMENT_RUNBOOK.md)
+- Production DB Migration Plan: [docs/WUBE_PRODUCTION_MIGRATION_PLAN.md](file:///c:/Users/HP/Downloads/wube/docs/WUBE_PRODUCTION_MIGRATION_PLAN.md)
+- Rollback & Recovery Plan: [docs/WUBE_ROLLBACK_AND_RECOVERY_PLAN.md](file:///c:/Users/HP/Downloads/wube/docs/WUBE_ROLLBACK_AND_RECOVERY_PLAN.md)
+- Security Audit: [docs/WUBE_SECURITY_AUDIT.md](file:///c:/Users/HP/Downloads/wube/docs/WUBE_SECURITY_AUDIT.md)

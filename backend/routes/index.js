@@ -5,6 +5,7 @@ const router = Router();
 
 const authRoutes = require('./auth.routes');
 const catalogueRoutes = require('./catalogue.routes');
+const productRoutes = require('./product.routes');
 const supplierRoutes = require('./supplier.routes');
 const purchaseRoutes = require('./purchase.routes');
 const stockRoutes = require('./stock.routes');
@@ -19,14 +20,15 @@ const chapaRoutes = require('./chapa.routes');
 const assistantRoutes = require('./assistant.routes');
 const authController = require('../controllers/auth.controller');
 
-// Top-level login for convenience
-router.post('/login', authController.login);
+// Top-level login for convenience (uses same login rate limiter as /auth/login)
+router.post('/login', authRoutes.loginLimiter, authController.login);
 
 // Auth routes under /auth
 router.use('/auth', authRoutes);
 
 // Phase 3
 router.use('/catalogue', catalogueRoutes);
+router.use('/products', productRoutes);
 router.use('/suppliers', supplierRoutes);
 
 // Phase 4
