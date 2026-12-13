@@ -185,7 +185,7 @@ export default function AdminLayout() {
             </span>
             <span className="text-sm font-bold text-white tracking-tight">{APP_BRAND_NAME}</span>
           </Link>
-          <LanguageThemeControls compact />
+          <div className="w-11" aria-hidden="true" />
         </header>
 
         <main className="flex-1 overflow-y-auto bg-transparent min-w-0">

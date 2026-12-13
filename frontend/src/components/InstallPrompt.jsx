@@ -72,7 +72,7 @@ export default function InstallPrompt() {
   return (
     <aside
       aria-label={t('store.installTitle', 'Install BeveraFlow App')}
-      className="fixed bottom-4 left-4 right-4 z-50 md:hidden bg-white/95 dark:bg-slate-900/95 border border-red-500/30 backdrop-blur-xl rounded-2xl p-4 shadow-2xl shadow-slate-950/20 dark:shadow-slate-950/80 animate-slideUp"
+      className="fixed bottom-20 md:bottom-4 left-4 right-4 z-50 md:hidden bg-white/95 dark:bg-slate-900/95 border border-red-500/30 backdrop-blur-xl rounded-2xl p-4 shadow-2xl shadow-slate-950/20 dark:shadow-slate-950/80 animate-slideUp"
     >
       <div className="flex items-start gap-3">
         <div className="w-12 h-12 rounded-xl bg-red-600 flex-shrink-0 flex items-center justify-center text-white font-black text-xl shadow-md shadow-red-600/30 keep-white">

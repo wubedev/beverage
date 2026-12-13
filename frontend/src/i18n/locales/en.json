@@ -205,7 +205,11 @@
     "footerRights": "All rights reserved.",
     "hubLocation": "Qebele 02 Distribution Hub • Ethiopia",
     "admin": "Admin",
-    "myOrders": "My Orders"
+    "myOrders": "My Orders",
+    "home": "Home",
+    "shop": "Shop",
+    "account": "Account",
+    "mobileNavigation": "Mobile navigation"
   },
   "roles": {
     "admin": "Administrator",

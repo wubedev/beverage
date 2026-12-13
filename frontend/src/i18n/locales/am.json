@@ -205,7 +205,11 @@
     "footerRights": "መብቱ በህግ የተጠበቀ ነው።",
     "hubLocation": "ቀበሌ 02 ማከፋፈያ ማዕከል • ኢትዮጵያ",
     "admin": "አስተዳዳሪ",
-    "myOrders": "ትዕዛዞቼ"
+    "myOrders": "ትዕዛዞቼ",
+    "home": "መነሻ",
+    "shop": "ግብይት",
+    "account": "መለያ",
+    "mobileNavigation": "የሞባይል አሰሳ"
   },
   "roles": {
     "admin": "አስተዳዳሪ",

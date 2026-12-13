@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
+import MobileBottomNav from './MobileBottomNav';
 import InstallPrompt from '../InstallPrompt';
 import CustomCursor from '../CustomCursor';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -24,9 +25,10 @@ function MainLayout() {
       <main className="flex-1 relative z-10">
         <Outlet />
       </main>
-      <div className="relative z-10">
+      <div className="relative z-10 pb-16 md:pb-0">
         <Footer />
       </div>
+      <MobileBottomNav />
       <InstallPrompt />
     </div>
   );

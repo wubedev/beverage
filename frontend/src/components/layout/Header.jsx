@@ -86,7 +86,48 @@ function Header() {
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2.5 sm:gap-4 flex-wrap justify-end">
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            {user?.must_change_password && (
+              <Link
+                to="/change-password"
+                className="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 whitespace-nowrap"
+              >
+                {t('navigation.changePassword', 'Change Password')}
+              </Link>
+            )}
+            {isAuthenticated ? (
+              <>
+                {['admin', 'manager', 'staff'].includes(user.role) && (
+                  <Link
+                    to="/admin"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 whitespace-nowrap min-h-[36px] inline-flex items-center"
+                  >
+                    {t('navigation.admin', 'Admin')}
+                  </Link>
+                )}
+                {user.role === 'driver' && (
+                  <Link
+                    to="/driver/dashboard"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 whitespace-nowrap min-h-[36px] inline-flex items-center"
+                  >
+                    {t('navigation.driverPortal', 'Driver Portal')}
+                  </Link>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/login"
+                viewTransition={!reduceMotion}
+                {...getPrefetchHandlers('/login')}
+                data-cursor="link"
+                className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-white transition-colors whitespace-nowrap min-h-[36px] inline-flex items-center keep-white"
+              >
+                {t('navigation.signIn', 'Sign In')}
+              </Link>
+            )}
+          </div>
+
+          <nav className="hidden md:flex items-center gap-3 lg:gap-4 justify-end">
             <NavLink
               to="/products"
               viewTransition={!reduceMotion}
