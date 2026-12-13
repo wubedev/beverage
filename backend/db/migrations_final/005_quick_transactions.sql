@@ -52,11 +52,14 @@ ALTER TABLE quick_sales ALTER COLUMN size DROP NOT NULL;
 ALTER TABLE quick_purchases ALTER COLUMN size DROP NOT NULL;
 
 -- ── Grants ───────────────────────────────────────────────────
-GRANT SELECT, INSERT ON quick_purchases TO wube_user;
-GRANT USAGE, SELECT ON SEQUENCE quick_purchases_quick_purchase_id_seq TO wube_user;
-
-GRANT SELECT, INSERT ON quick_sales TO wube_user;
-GRANT USAGE, SELECT ON SEQUENCE quick_sales_quick_sale_id_seq TO wube_user;
+DO $$
+BEGIN
+  EXECUTE 'GRANT SELECT, INSERT ON quick_purchases TO wube_user';
+  EXECUTE 'GRANT USAGE, SELECT ON SEQUENCE quick_purchases_quick_purchase_id_seq TO wube_user';
+  EXECUTE 'GRANT SELECT, INSERT ON quick_sales TO wube_user';
+  EXECUTE 'GRANT USAGE, SELECT ON SEQUENCE quick_sales_quick_sale_id_seq TO wube_user';
+EXCEPTION WHEN undefined_object THEN NULL;
+END $$;
 
 INSERT INTO _migrations (name) VALUES ('005_quick_transactions.sql') ON CONFLICT (name) DO NOTHING;
 

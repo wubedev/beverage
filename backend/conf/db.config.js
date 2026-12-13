@@ -14,11 +14,16 @@ if (!connectionString) {
   process.exit(1);
 }
 
+const parsedPoolMax = parseInt(process.env.DB_POOL_MAX || '10', 10);
+const poolMax = Number.isFinite(parsedPoolMax) && parsedPoolMax > 0
+  ? Math.min(parsedPoolMax, 50)
+  : 10;
+
 const pool = new Pool({
   connectionString,
-  max: 20,
+  max: poolMax,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 10000,
   ...(process.env.DATABASE_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 

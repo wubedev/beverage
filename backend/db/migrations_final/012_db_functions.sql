@@ -478,11 +478,16 @@ $$;
 -- ============================================================
 -- GRANT EXECUTE to app user (wube_user owns these functions,
 -- so explicit grant is a no-op but kept for documentation)
+-- Safe no-op when role wube_user does not exist (e.g. Supabase)
 -- ============================================================
-GRANT EXECUTE ON FUNCTION record_purchase(INTEGER, JSONB, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user;
-GRANT EXECUTE ON FUNCTION pay_supplier(INTEGER, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user;
-GRANT EXECUTE ON FUNCTION receive_payment(INTEGER, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user;
-GRANT EXECUTE ON FUNCTION create_sale_with_payment(INTEGER, JSONB, TEXT, TEXT, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user;
+DO $$
+BEGIN
+  EXECUTE 'GRANT EXECUTE ON FUNCTION record_purchase(INTEGER, JSONB, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION pay_supplier(INTEGER, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION receive_payment(INTEGER, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION create_sale_with_payment(INTEGER, JSONB, TEXT, TEXT, NUMERIC, TEXT, TEXT, INTEGER) TO wube_user';
+EXCEPTION WHEN undefined_object THEN NULL;
+END $$;
 
 INSERT INTO _migrations (name) VALUES ('012_db_functions.sql') ON CONFLICT (name) DO NOTHING;
 

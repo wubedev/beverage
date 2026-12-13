@@ -4,8 +4,12 @@
 
 DO $$
 BEGIN
-  IF current_database() IN ('postgres', 'template0', 'template1', 'beverage_db', 'beverage_test', 'wube_db_test') THEN
+  IF current_database() IN ('template0', 'template1', 'beverage_db', 'beverage_test', 'wube_db_test') THEN
     RAISE EXCEPTION 'Migration blocked on protected or non-target database: %', current_database();
+  END IF;
+  IF current_database() = 'postgres'
+     AND COALESCE(current_setting('app.allow_supabase_migration', true), '') <> 'true' THEN
+    RAISE EXCEPTION 'Migration blocked on protected database postgres without explicit app.allow_supabase_migration=true';
   END IF;
   IF COALESCE(current_setting('app.allow_migration', true), '') <> 'true' THEN
     RAISE EXCEPTION 'Migration requires explicit session approval (SET app.allow_migration = ''true'') on database: %', current_database();

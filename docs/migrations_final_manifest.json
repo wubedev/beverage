@@ -1,6 +1,7 @@
 {
   "generated_at": "2026-12-12T06:36:48.607Z",
   "rehearsal_verified_at": "2026-12-12T06:01:58.393Z",
+  "supabase_compatibility_updated_at": "2026-12-12T20:06:11.980Z",
   "any_changed_after_rehearsal": false,
   "migration_count": 37,
   "files": [
@@ -30,9 +31,9 @@
     },
     {
       "file": "005_quick_transactions.sql",
-      "sha256": "9cf31504baba01960ac9d323d00ce185e9594ec8a9ca5d7fb7b8a13bb337ced1",
-      "bytes": 3309,
-      "mtime_utc": "2026-12-11T21:06:03.290Z"
+      "sha256": "290edc02a6a1f8e16c7903b97d47196caeaba2a017e7b9299dddbdcf5a23af9a",
+      "bytes": 3419,
+      "mtime_utc": "2026-12-12T20:05:37.109Z"
     },
     {
       "file": "006_delivery_cost.sql",
@@ -72,9 +73,9 @@
     },
     {
       "file": "012_db_functions.sql",
-      "sha256": "f950806a7e241cae013dc5430d8b120d71ee4014750f97e1bb6fd19ff7eaefda",
-      "bytes": 17094,
-      "mtime_utc": "2026-12-11T21:06:03.299Z"
+      "sha256": "10b6c59f84ad9d9fa1c78e3bd133a7106ec5962c26af927eedae74445d870357",
+      "bytes": 17270,
+      "mtime_utc": "2026-12-12T20:05:37.953Z"
     },
     {
       "file": "014_fix_fefo_expired_stock_clean.sql",
@@ -156,21 +157,21 @@
     },
     {
       "file": "033_pre_gemini_financial_and_integrity_fixes.sql",
-      "sha256": "195ca774d02b74ef9d1f26ccd3ebe4c4e193b1d9fb5f68b6ace95f56ce033af1",
-      "bytes": 17627,
-      "mtime_utc": "2026-12-11T21:07:04.763Z"
+      "sha256": "5ea9911a139468701d24473040ff9c59a49fdcbfd2e53d22d5417d7d2952cc93",
+      "bytes": 17877,
+      "mtime_utc": "2026-12-12T20:05:38.491Z"
     },
     {
       "file": "035_qebele_delivery_rates.sql",
-      "sha256": "9c250e8e3697e9f5ab0e91333d5dce42dd306a864403693dc3955ed4ebbf4fdc",
-      "bytes": 2335,
-      "mtime_utc": "2026-12-11T21:06:24.978Z"
+      "sha256": "c61722791a6ce8f3ece47c37c2ba3d56256dba4273aebeeff8d6edf9692db9b9",
+      "bytes": 2585,
+      "mtime_utc": "2026-12-12T20:05:39.052Z"
     },
     {
       "file": "036_pre_deployment_financial_and_integrity_fixes.sql",
-      "sha256": "53ab2073cc8d12a71e6d19e89ec0654bc62a8a7bd7110f92706f08da1df29165",
-      "bytes": 20797,
-      "mtime_utc": "2026-12-11T21:06:24.981Z"
+      "sha256": "e80b89bbe7d931860610c606a83a99c3d448eea1412dd2edf9ec7c94f3031bbf",
+      "bytes": 21047,
+      "mtime_utc": "2026-12-12T20:05:41.178Z"
     },
     {
       "file": "037_fix_create_sale_with_payment_unit.sql",
@@ -180,51 +181,51 @@
     },
     {
       "file": "038_financial_cash_and_order_corrections.sql",
-      "sha256": "ee3b0d1faf4ac6f740ddb5e1efcbbbf01a3717e5d5ea6dcb86867b7b0efc6caa",
-      "bytes": 15955,
-      "mtime_utc": "2026-12-11T21:06:24.985Z"
+      "sha256": "8c07e34b777d862167caffb76f208fb3a34f89ae58cbe85ac67b17037ddd2538",
+      "bytes": 16205,
+      "mtime_utc": "2026-12-12T20:05:44.038Z"
     },
     {
       "file": "039_delivery_transport_drivers_and_confirmations.sql",
-      "sha256": "b2908c6f5482bc3a6d1f6997f11c2c27d8498af51dbc1fbea63db47ebdf82319",
-      "bytes": 4251,
-      "mtime_utc": "2026-12-11T21:06:24.986Z"
+      "sha256": "fd89d97427d63feebb44c9c127e26f63135094d3569eb60848cb263fc6ed2513",
+      "bytes": 4501,
+      "mtime_utc": "2026-12-12T20:05:44.886Z"
     },
     {
       "file": "040_order_requests_and_customer_updates.sql",
-      "sha256": "489eac38ee8796174ea2fcd8fe1ade693404d7e11b317e7ce36cf498ad4875f1",
-      "bytes": 4383,
-      "mtime_utc": "2026-12-11T21:06:24.988Z"
+      "sha256": "126d9c8332dcd58319005a9b3420c87fd863a6dad13992491326695a16aabee0",
+      "bytes": 4633,
+      "mtime_utc": "2026-12-12T20:05:45.693Z"
     },
     {
       "file": "041_user_password_lifecycle.sql",
-      "sha256": "675d13108ffccafe0064ccfa0d6da4185021ef6150c89dcecf4b552b59fc4ee3",
-      "bytes": 1406,
-      "mtime_utc": "2026-12-11T21:06:24.989Z"
+      "sha256": "a81037c680e915b8ffc1bcadc2f300100fbe86018160b8c6240f79b2efefa66a",
+      "bytes": 1656,
+      "mtime_utc": "2026-12-12T20:05:58.910Z"
     },
     {
       "file": "042_account_recovery_and_security.sql",
-      "sha256": "c3783a80ee43c8370d85d2d95c5a88c678be3fac2e17b5764c2f10988206c4eb",
-      "bytes": 2820,
-      "mtime_utc": "2026-12-11T21:06:24.990Z"
+      "sha256": "f393da431b7d8dc7dc1bedf60f6413dcc591ea8e78f42bbfb33e2775dc04d699",
+      "bytes": 3070,
+      "mtime_utc": "2026-12-12T20:05:59.686Z"
     },
     {
       "file": "043_all_authenticated_user_ordering.sql",
-      "sha256": "db54b30dc3b76662a6771d26449ea1f7a0b88eedeae088db693f1c4eae82b116",
-      "bytes": 5312,
-      "mtime_utc": "2026-12-12T05:23:27.841Z"
+      "sha256": "f6044a193b907fff030c431d83abdf79604a61f15b0fd60e140bc5909f0ccfce",
+      "bytes": 5562,
+      "mtime_utc": "2026-12-12T20:06:00.024Z"
     },
     {
       "file": "044_reconcile_qebele_delivery_rates.sql",
-      "sha256": "50c711bf35588439a46b5b72f0ff4a03e56bf833054163ba03601e3995c5e852",
-      "bytes": 2633,
-      "mtime_utc": "2026-12-11T21:06:24.993Z"
+      "sha256": "b92fbf7ab5d0a83a8e44b71c2962822719f2b9b1adf50e76c7012c4f88c6bea6",
+      "bytes": 2883,
+      "mtime_utc": "2026-12-12T20:06:00.697Z"
     },
     {
       "file": "045_order_lifecycle_returns_and_reservation_hardening.sql",
-      "sha256": "53c290ad96a990e45bf62a94835b1abe356fc9b9b9bf7d5728db518650f02e1e",
-      "bytes": 9767,
-      "mtime_utc": "2026-12-11T21:06:24.994Z"
+      "sha256": "de873d0912bf0b1e88859da1e9a55534246bd0c57e21849aacddfc0d9333436e",
+      "bytes": 10017,
+      "mtime_utc": "2026-12-12T20:06:01.387Z"
     }
   ]
 }
