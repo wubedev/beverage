@@ -60,12 +60,12 @@ export default function AdminLayout() {
 
       {/* ── Sidebar (Deep Navy Structural Navigation) ── */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-64 flex-shrink-0 flex flex-col bg-[#0f172a] dark:bg-slate-900/95 border-r border-slate-800/80 dark:border-white/5 backdrop-blur-md overflow-y-auto transition-transform duration-300 ease-in-out keep-white ${
+        className={`fixed md:static inset-y-0 left-0 z-50 w-64 flex-shrink-0 flex flex-col bg-[#0f172a] dark:bg-slate-900/95 border-r border-slate-800/80 dark:border-white/5 backdrop-blur-md overflow-hidden transition-transform duration-300 ease-in-out keep-white ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
         {/* Brand / user header */}
-        <div className="px-5 py-4 border-b border-white/10 space-y-3">
+        <div className="px-5 py-4 border-b border-white/10 space-y-3 flex-shrink-0">
           <div className="flex items-center justify-between">
             <Link
               to={homePath}
@@ -108,12 +108,10 @@ export default function AdminLayout() {
               </span>
             </div>
           </div>
-
-          <LanguageThemeControls compact className="pt-1" />
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-2 py-3 space-y-0.5">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3 space-y-0.5">
           {navItems
             .filter(item => !item.roles || item.roles.includes(user?.role))
             .map(item => (
@@ -136,8 +134,13 @@ export default function AdminLayout() {
             ))}
         </nav>
 
+        {/* Language & Theme controls (pinned near bottom) */}
+        <div className="px-2 py-2.5 border-t border-white/10 flex-shrink-0">
+          <LanguageThemeControls variant="sidebar" />
+        </div>
+
         {/* Account actions & Logout */}
-        <div className="px-3 py-4 border-t border-white/10 space-y-2">
+        <div className="px-3 py-3 border-t border-white/10 space-y-2 flex-shrink-0">
           <Link
             to="/change-password"
             onClick={closeMenu}

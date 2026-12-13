@@ -14,7 +14,8 @@
     "dark": "Dark",
     "lightMode": "Switch to Light Mode",
     "darkMode": "Switch to Dark Mode",
-    "preferencesTitle": "Language & Appearance"
+    "preferencesTitle": "Language & Appearance",
+    "themeSwitch": "Theme Switch"
   },
   "common": {
     "brandName": "BeveraFlow",

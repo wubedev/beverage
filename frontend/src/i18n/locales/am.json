@@ -14,7 +14,8 @@
     "dark": "ጨለማ",
     "lightMode": "ወደ ብርሃን ሁኔታ ቀይር",
     "darkMode": "ወደ ጨለማ ሁኔታ ቀይር",
-    "preferencesTitle": "ቋንቋ እና ገጽታ"
+    "preferencesTitle": "ቋንቋ እና ገጽታ",
+    "themeSwitch": "ገጽታ ቀይር"
   },
   "common": {
     "brandName": "BeveraFlow",
